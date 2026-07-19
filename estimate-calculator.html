@@ -1,0 +1,3319 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Extra Set of Hands Ltd — Estimate Calculator</title>
+<style>
+/* ============================================================
+   Extra Set of Hands Ltd — Estimate Calculator
+   Single-file offline app. Plain HTML / CSS / JS. No libraries.
+   ============================================================ */
+:root{
+  --ink:#1c2530;
+  --ink-soft:#4a5768;
+  --ink-faint:#7b8794;
+  --bg:#f2f4f7;
+  --card:#ffffff;
+  --line:#d9dee6;
+  --brand:#1f6f43;
+  --brand-dark:#175434;
+  --brand-soft:#e7f3ec;
+  --accent:#2563a8;
+  --warn-bg:#fdf3e0;
+  --warn-line:#e0a93e;
+  --warn-ink:#7a5410;
+  --danger:#b3372f;
+  --danger-bg:#fbecea;
+  --ok:#1f6f43;
+  --radius:10px;
+  --shadow:0 1px 3px rgba(20,30,40,.08),0 2px 10px rgba(20,30,40,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.45;font-size:16px;
+}
+h1{font-size:1.35rem}h2{font-size:1.15rem}h3{font-size:1rem}
+h2,h3{margin-bottom:.5rem}
+p{margin-bottom:.6rem}
+a{color:var(--accent)}
+button{font:inherit;cursor:pointer}
+input,select,textarea{
+  font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);
+  border-radius:7px;padding:.5rem .6rem;width:100%;min-height:44px;
+}
+textarea{min-height:70px;resize:vertical}
+input[type=checkbox]{width:auto;min-height:0;width:22px;height:22px;accent-color:var(--brand);vertical-align:middle}
+input:focus,select:focus,textarea:focus,button:focus{outline:2px solid var(--accent);outline-offset:1px}
+input:invalid{border-color:var(--danger)}
+label{font-size:.85rem;font-weight:600;color:var(--ink-soft);display:block;margin-bottom:.2rem}
+.field{margin-bottom:.7rem}
+.field .hint{font-size:.75rem;color:var(--ink-faint);margin-top:.15rem}
+.grid{display:grid;gap: .6rem .9rem}
+.g2{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+
+/* ---- App bar & navigation ---- */
+#appbar{
+  background:var(--brand);color:#fff;padding:.65rem 1rem;
+  display:flex;align-items:center;gap:.8rem;position:sticky;top:0;z-index:50;
+  box-shadow:var(--shadow);
+}
+#appbar h1{font-size:1.05rem;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#navToggle{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:7px;padding:.4rem .7rem;font-weight:600}
+#mainNav{
+  display:flex;gap:.25rem;flex-wrap:wrap;background:var(--brand-dark);
+  padding:.4rem .6rem;position:sticky;top:52px;z-index:49;
+}
+#mainNav button{
+  background:transparent;border:0;color:#dcefe4;padding:.5rem .7rem;border-radius:7px;
+  font-size:.85rem;font-weight:600;min-height:40px;
+}
+#mainNav button.active,#mainNav button:hover{background:rgba(255,255,255,.16);color:#fff}
+@media(max-width:760px){
+  #mainNav{display:none;flex-direction:column;align-items:stretch}
+  #mainNav.open{display:flex}
+  #mainNav button{text-align:left;font-size:1rem}
+}
+@media(min-width:761px){#navToggle{display:none}}
+
+main{max-width:1180px;margin:0 auto;padding:1rem;padding-bottom:5rem}
+.screen{display:none}
+.screen.active{display:block}
+
+/* ---- Cards & layout ---- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:1rem;margin-bottom:1rem}
+.card>h2{border-bottom:1px solid var(--line);padding-bottom:.45rem;margin-bottom:.8rem;color:var(--brand-dark)}
+.toolbar{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:.8rem}
+.toolbar .spacer{flex:1}
+.muted{color:var(--ink-faint);font-size:.85rem}
+.small{font-size:.82rem}
+.right{text-align:right}
+.nowrap{white-space:nowrap}
+
+/* ---- Buttons ---- */
+.btn{background:#fff;border:1px solid var(--line);border-radius:8px;padding:.55rem .9rem;
+  font-weight:600;color:var(--ink);min-height:44px;display:inline-flex;align-items:center;gap:.35rem}
+.btn:hover{background:#f5f7fa}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:var(--brand-dark)}
+.btn.danger{background:#fff;border-color:var(--danger);color:var(--danger)}
+.btn.danger:hover{background:var(--danger-bg)}
+.btn.small{min-height:34px;padding:.3rem .6rem;font-size:.82rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* ---- Dashboard tiles ---- */
+#dashTiles{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.tile{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:1.1rem 1rem;text-align:left;display:flex;flex-direction:column;
+  gap:.3rem;min-height:96px;border-left:5px solid var(--brand);
+}
+.tile:hover{background:var(--brand-soft)}
+.tile .t-title{font-weight:700;font-size:1.02rem;color:var(--brand-dark)}
+.tile .t-sub{font-size:.8rem;color:var(--ink-faint)}
+.tile.alt{border-left-color:var(--accent)}
+.tile.alt .t-title{color:var(--accent)}
+
+/* ---- Tables ---- */
+.tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:.87rem;background:#fff}
+th,td{padding:.45rem .55rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:#eef1f5;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;color:var(--ink-soft);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:#f7f9fb}
+table input,table select{min-height:36px;padding:.3rem .4rem;font-size:.85rem}
+
+/* ---- Status pills ---- */
+.pill{display:inline-block;padding:.12rem .55rem;border-radius:99px;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.pill.draft{background:#e8eaee;color:#4a5768}
+.pill.sent{background:#e3edf8;color:#2563a8}
+.pill.accepted{background:#e2f2e8;color:#1f6f43}
+.pill.declined{background:#fbecea;color:#b3372f}
+.pill.completed{background:#efe7f8;color:#6b3fa0}
+
+/* ---- Warnings ---- */
+.warnbox{background:var(--warn-bg);border:1px solid var(--warn-line);border-left-width:5px;
+  color:var(--warn-ink);border-radius:8px;padding:.6rem .8rem;margin-bottom:.6rem;font-size:.88rem}
+.warnbox ul{margin-left:1.1rem}
+.errbox{background:var(--danger-bg);border:1px solid var(--danger);border-left-width:5px;
+  color:var(--danger);border-radius:8px;padding:.6rem .8rem;margin-bottom:.6rem;font-size:.88rem}
+.okbox{background:var(--brand-soft);border:1px solid var(--brand);border-left-width:5px;
+  color:var(--brand-dark);border-radius:8px;padding:.6rem .8rem;margin-bottom:.6rem;font-size:.88rem}
+
+/* ---- Collapsible ---- */
+details{border:1px solid var(--line);border-radius:8px;margin-bottom:.7rem;background:#fff}
+details summary{cursor:pointer;padding:.6rem .8rem;font-weight:700;color:var(--brand-dark);list-style:none;display:flex;align-items:center;gap:.5rem;min-height:44px}
+details summary::before{content:"▸";transition:transform .15s;color:var(--ink-faint)}
+details[open] summary::before{transform:rotate(90deg)}
+details .dbody{padding:.3rem .8rem .8rem}
+details.plain{border:0;background:transparent}
+
+/* ---- Estimate editor layout ---- */
+#estLayout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:1rem;align-items:start}
+@media(max-width:980px){#estLayout{grid-template-columns:1fr}}
+#estSummaryPanel{position:sticky;top:110px}
+@media(max-width:980px){#estSummaryPanel{position:static}}
+#estSummaryPanel .sumline{display:flex;justify-content:space-between;gap:.6rem;padding:.18rem 0;font-size:.88rem}
+#estSummaryPanel .sumline .lbl{color:var(--ink-soft)}
+#estSummaryPanel .sumline .val{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+#estSummaryPanel .sumline.total{border-top:2px solid var(--ink);margin-top:.35rem;padding-top:.4rem;font-size:1.02rem}
+#estSummaryPanel .sumline.total .val{color:var(--brand-dark);font-weight:800}
+#estSummaryPanel .sumline.sub{border-top:1px solid var(--line);margin-top:.3rem;padding-top:.35rem}
+#estSummaryPanel .sumline.neg .val{color:var(--danger)}
+.lnh{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:.6rem}
+.lnh .lnhbox{border:1px solid var(--line);border-radius:8px;padding:.45rem;text-align:center}
+.lnh .lnhbox.main{border-color:var(--brand);background:var(--brand-soft)}
+.lnh .lnhbox .l{font-size:.7rem;text-transform:uppercase;color:var(--ink-faint);font-weight:700}
+.lnh .lnhbox .v{font-weight:800;font-size:.95rem;color:var(--brand-dark)}
+
+/* ---- Section blocks (fence/deck sections, items) ---- */
+.secblock{border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:8px;
+  padding: .8rem;margin-bottom:.8rem;background:#fbfcfe}
+.secblock .sechead{display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem;flex-wrap:wrap}
+.secblock .sechead h3{flex:1;margin:0;color:var(--accent);min-width:140px}
+.secout{background:#eef4fb;border-radius:7px;padding:.5rem .7rem;font-size:.82rem;margin-top:.5rem}
+.secout table{background:transparent;font-size:.8rem}
+.secout th,.secout td{padding:.2rem .4rem;border-bottom:1px solid #d5e2f0}
+
+/* ---- Modal ---- */
+#modalBack{position:fixed;inset:0;background:rgba(20,30,40,.5);z-index:100;display:none;
+  align-items:flex-start;justify-content:center;padding:2rem 1rem;overflow-y:auto}
+#modalBack.open{display:flex}
+#modalBox{background:#fff;border-radius:12px;max-width:640px;width:100%;padding:1.1rem;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+#modalBox h3{color:var(--brand-dark);margin-bottom:.7rem}
+#modalActions{display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem;flex-wrap:wrap}
+
+/* ---- Toast ---- */
+#toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;
+  padding:.6rem 1.1rem;border-radius:9px;font-size:.9rem;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+#toast.show{opacity:.95}
+
+/* ---- Quote preview ---- */
+#quotePreview{background:#fff;border:1px solid var(--line);border-radius:8px;padding:1.2rem;font-size:.9rem}
+#quotePreview h2{font-size:1.2rem}
+#quotePreview table{margin:.6rem 0}
+.qsec{margin-bottom:.8rem}
+.qsec h4{font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;color:var(--brand-dark);margin-bottom:.25rem}
+
+/* ---- Sense check ---- */
+.sensecheck{background:#f4f0fa;border:1px solid #c9b8e8;border-radius:8px;padding:.6rem .8rem;font-size:.84rem;color:#503a78;margin-top:.6rem}
+
+/* ---- Print ---- */
+#printArea{display:none}
+@media print{
+  body{background:#fff;font-size:11.5pt}
+  #appbar,#mainNav,main,#toast,#modalBack{display:none !important}
+  #printArea{display:block;padding:0}
+  #printArea .p-head{display:flex;justify-content:space-between;border-bottom:3px solid #1f6f43;padding-bottom:.6rem;margin-bottom:1rem}
+  #printArea h1{font-size:16pt;color:#1f6f43}
+  #printArea h2{font-size:13pt;margin:.8rem 0 .3rem;color:#1f6f43}
+  #printArea table{width:100%;border-collapse:collapse;font-size:10.5pt}
+  #printArea th,#printArea td{border:1px solid #999;padding:.3rem .45rem;text-align:left}
+  #printArea td.num,#printArea th.num{text-align:right}
+  #printArea .p-totals{margin-top:.6rem;width:auto;margin-left:auto}
+  #printArea .p-totals td{border:0;padding:.15rem .6rem}
+  #printArea .p-totals tr.grand td{border-top:2px solid #1c2530;font-weight:700}
+  #printArea .p-terms{font-size:9.5pt;margin-top:1rem}
+  #printArea .p-meta{font-size:10pt}
+}
+</style>
+</head>
+<body>
+
+<header id="appbar">
+  <button id="navToggle" aria-label="Menu">☰ Menu</button>
+  <h1 id="appTitle">Extra Set of Hands Ltd — Estimates</h1>
+</header>
+
+<nav id="mainNav" aria-label="Main navigation">
+  <button data-screen="dashboard" class="active">Dashboard</button>
+  <button data-screen="estimate">New estimate</button>
+  <button data-screen="saved">Saved estimates</button>
+  <button data-screen="materials">Materials</button>
+  <button data-screen="labour">Labour assumptions</button>
+  <button data-screen="presets">Service presets</button>
+  <button data-screen="settings">Settings</button>
+  <button data-screen="data">Export / import</button>
+  <button data-screen="help">Help</button>
+</nav>
+
+<main>
+  <!-- ================= DASHBOARD ================= -->
+  <section class="screen active" id="screen-dashboard">
+    <div class="card">
+      <h2>New estimate</h2>
+      <div id="dashTiles">
+        <button class="tile" data-service="fencing"><span class="t-title">New fencing estimate</span><span class="t-sub">Slatted, feather-edge, panel, composite, gates</span></button>
+        <button class="tile" data-service="decking"><span class="t-title">New decking estimate</span><span class="t-sub">Timber &amp; composite, subframes, steps, balustrades</span></button>
+        <button class="tile" data-service="pressure"><span class="t-title">New pressure-washing estimate</span><span class="t-sub">Driveways, patios, paths, walls</span></button>
+        <button class="tile" data-service="garden"><span class="t-title">New grass / garden estimate</span><span class="t-sub">Cutting, hedges, clearances, regular visits</span></button>
+        <button class="tile" data-service="gutter"><span class="t-title">New gutter-cleaning estimate</span><span class="t-sub">Vacuum or ladder, repairs, downpipes</span></button>
+        <button class="tile" data-service="flatpack"><span class="t-title">New flat-pack / handyman estimate</span><span class="t-sub">Assembly, fitting, general jobs</span></button>
+        <button class="tile" data-service="custom"><span class="t-title">New custom estimate</span><span class="t-sub">Time &amp; materials from scratch</span></button>
+        <button class="tile alt" id="dashViewSaved"><span class="t-title">View saved estimates</span><span class="t-sub" id="dashSavedCount"></span></button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Recent estimates</h2>
+      <div id="dashRecent" class="tblwrap"></div>
+    </div>
+  </section>
+
+  <!-- ================= ESTIMATE EDITOR ================= -->
+  <section class="screen" id="screen-estimate">
+    <div class="toolbar">
+      <button class="btn primary" id="btnSaveEst">💾 Save estimate</button>
+      <button class="btn" id="btnDupEst">Duplicate</button>
+      <button class="btn" id="btnPrintEst">🖨 Print / PDF</button>
+      <button class="btn" id="btnCopyQuote">Copy quote text</button>
+      <span class="spacer"></span>
+      <button class="btn danger" id="btnDeleteEst">Delete</button>
+    </div>
+    <div id="estWarnings"></div>
+    <div id="estLayout">
+      <div id="estFormCol"></div>
+      <div id="estSummaryPanel"></div>
+    </div>
+  </section>
+
+  <!-- ================= SAVED ESTIMATES ================= -->
+  <section class="screen" id="screen-saved">
+    <div class="card">
+      <h2>Saved estimates</h2>
+      <div class="toolbar">
+        <input id="savedSearch" type="search" placeholder="Search customer, number, title…" style="max-width:260px">
+        <select id="savedFilterService" style="max-width:180px"></select>
+        <select id="savedFilterStatus" style="max-width:150px">
+          <option value="">All statuses</option>
+          <option value="draft">Draft</option><option value="sent">Sent</option>
+          <option value="accepted">Accepted</option><option value="declined">Declined</option>
+          <option value="completed">Completed</option>
+        </select>
+        <input id="savedFilterFrom" type="date" style="max-width:160px" title="From date">
+        <input id="savedFilterTo" type="date" style="max-width:160px" title="To date">
+      </div>
+      <div class="tblwrap" id="savedList"></div>
+    </div>
+  </section>
+
+  <!-- ================= MATERIALS ================= -->
+  <section class="screen" id="screen-materials">
+    <div class="card">
+      <h2>Material price database</h2>
+      <div class="toolbar">
+        <button class="btn primary" id="btnAddMat">+ Add material</button>
+        <input id="matSearch" type="search" placeholder="Search materials…" style="max-width:240px">
+        <select id="matFilterCat" style="max-width:190px"></select>
+        <label class="small" style="display:flex;align-items:center;gap:.3rem;margin:0"><input type="checkbox" id="matShowArchived"> Show archived</label>
+        <span class="spacer"></span>
+        <button class="btn small" id="btnMatCsv">Export CSV</button>
+      </div>
+      <div class="tblwrap" id="matList"></div>
+    </div>
+  </section>
+
+  <!-- ================= LABOUR ================= -->
+  <section class="screen" id="screen-labour">
+    <div class="card">
+      <h2>Labour assumptions</h2>
+      <p class="muted">All times are in minutes for one worker unless stated. Multipliers scale labour time for site conditions. Everything here feeds the estimate calculations directly.</p>
+      <div id="labourEditor"></div>
+      <div class="toolbar"><button class="btn primary" id="btnSaveLabour">💾 Save labour assumptions</button>
+      <button class="btn danger" id="btnResetLabour">Reset to defaults</button></div>
+    </div>
+  </section>
+
+  <!-- ================= PRESETS ================= -->
+  <section class="screen" id="screen-presets">
+    <div class="card">
+      <h2>Service presets</h2>
+      <p class="muted">Presets pre-fill a new estimate section with materials, dimensions and labour assumptions, so you only enter the main measurements and site details.</p>
+      <div class="toolbar"><button class="btn primary" id="btnAddPreset">+ New preset</button></div>
+      <div class="tblwrap" id="presetList"></div>
+    </div>
+    <div class="card" id="presetEditorCard" style="display:none">
+      <h2 id="presetEditorTitle">Edit preset</h2>
+      <div id="presetEditor"></div>
+    </div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section class="screen" id="screen-settings">
+    <div class="card">
+      <h2>General settings</h2>
+      <div id="settingsEditor"></div>
+      <div class="toolbar">
+        <button class="btn primary" id="btnSaveSettings">💾 Save settings</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DATA ================= -->
+  <section class="screen" id="screen-data">
+    <div class="card">
+      <h2>Export &amp; backup</h2>
+      <div class="toolbar">
+        <button class="btn primary" id="btnExportAll">⬇ Export full backup (JSON)</button>
+        <button class="btn" id="btnExportMatsCsv">Export materials (CSV)</button>
+        <button class="btn" id="btnExportEstsCsv">Export estimates (CSV)</button>
+      </div>
+      <p class="muted">The full backup contains settings, materials, labour assumptions, presets and all estimates. Keep a copy somewhere safe — everything lives in this browser's storage.</p>
+    </div>
+    <div class="card">
+      <h2>Import / restore</h2>
+      <div class="toolbar">
+        <button class="btn" id="btnImportAll">⬆ Import backup (JSON)</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+      </div>
+      <p class="muted">Importing a backup replaces the current data after confirmation.</p>
+    </div>
+    <div class="card">
+      <h2>Reset</h2>
+      <div class="toolbar">
+        <button class="btn danger" id="btnResetMats">Reset material prices</button>
+        <button class="btn danger" id="btnResetLabour2">Reset labour assumptions</button>
+        <button class="btn danger" id="btnRestoreDefaults">Restore default example data</button>
+        <button class="btn danger" id="btnResetAll">⚠ Full app reset</button>
+      </div>
+      <p class="muted">You will always be asked to confirm before anything is deleted.</p>
+    </div>
+  </section>
+
+  <!-- ================= HELP ================= -->
+  <section class="screen" id="screen-help">
+    <div class="card" id="helpContent"></div>
+  </section>
+</main>
+
+<!-- Modal -->
+<div id="modalBack"><div id="modalBox" role="dialog" aria-modal="true">
+  <h3 id="modalTitle"></h3>
+  <div id="modalBody"></div>
+  <div id="modalActions"></div>
+</div></div>
+
+<div id="toast" role="status"></div>
+
+<!-- Print output -->
+<div id="printArea"></div>
+</content>
+</invoke>
+
+<script>
+"use strict";
+/* ============================================================
+   0. UTILITIES
+   ============================================================ */
+const $  = (sel, el=document) => el.querySelector(sel);
+const $$ = (sel, el=document) => [...el.querySelectorAll(sel)];
+
+/** Safe number parse — never returns NaN, clamps negatives when min given. */
+function num(v, def=0, min=null){
+  const n = parseFloat(v);
+  if (!isFinite(n)) return def;
+  if (min !== null && n < min) return min;
+  return n;
+}
+/** Positive number or 0 */
+function pnum(v, def=0){ return num(v, def, 0); }
+
+/** Currency formatting: £1,234.56 */
+const GBP = new Intl.NumberFormat("en-GB",{style:"currency",currency:"GBP"});
+function money(v){ return GBP.format(isFinite(v)?v:0); }
+function money0(v){ return "£"+Math.round(isFinite(v)?v:0).toLocaleString("en-GB"); }
+
+/** UK date formatting dd/mm/yyyy */
+function ukDate(iso){
+  if(!iso) return "";
+  const d = new Date(iso+(iso.length===10?"T00:00:00":""));
+  if (isNaN(d)) return iso;
+  return d.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"});
+}
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+
+/** HTML escape */
+function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/** Round a price according to settings preference */
+function roundPrice(v, pref){
+  pref = pref===undefined ? state.settings.rounding : pref;
+  const p = pnum(pref,0);
+  if (p<=0) return Math.round(v*100)/100;
+  return Math.round(v/p)*p;
+}
+
+function clamp(v,min,max){ return Math.max(min,Math.min(max,v)); }
+function ftToM(ft){ return pnum(ft)*0.3048; }
+
+function toast(msg){
+  const t=$("#toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2600);
+}
+
+/* ============================================================
+   1. STORAGE LAYER
+   ============================================================ */
+const STORE_KEY = "esh_estimator_v1";
+let state = null;
+
+function saveState(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+  catch(e){ toast("⚠ Could not save — browser storage may be full."); console.error(e); }
+}
+function loadState(){
+  let raw=null;
+  try{ raw = localStorage.getItem(STORE_KEY); }catch(e){}
+  if (raw){
+    try{
+      const s = JSON.parse(raw);
+      if (s && typeof s==="object" && s.settings){
+        state = s;
+        // merge any new default settings / labour keys added in later versions
+        state.settings = Object.assign(defaultSettings(), state.settings);
+        state.labour   = Object.assign(defaultLabour(),   state.labour||{});
+        state.materials = Array.isArray(state.materials)? state.materials : defaultMaterials();
+        state.presets   = Array.isArray(state.presets)?   state.presets   : defaultPresets();
+        state.estimates = Array.isArray(state.estimates)? state.estimates : [];
+        state.seq = pnum(state.seq, state.estimates.length);
+        return;
+      }
+    }catch(e){ console.error("Corrupt saved data", e); }
+  }
+  state = freshState();
+  saveState();
+}
+function freshState(){
+  return {
+    settings: defaultSettings(),
+    labour:   defaultLabour(),
+    materials:defaultMaterials(),
+    presets:  defaultPresets(),
+    estimates:[],
+    seq: 0
+  };
+}
+
+/* ============================================================
+   2. DEFAULT DATA — SETTINGS
+   ============================================================ */
+function defaultSettings(){
+  return {
+    companyName:"Extra Set of Hands Ltd",
+    country:"United Kingdom",
+    vatRegistered:true,
+    vatRate:20,
+    sellRate:30,          // £ labour selling rate / worker / hour
+    costRate:18,          // £ internal labour cost / worker / hour
+    minJob:60,            // £ min job charge ex VAT
+    minHalfDay:120,       // £ min half-day charge ex VAT
+    dayHours:7.5,
+    wastagePct:10,
+    handlingPct:5,
+    contingencyPct:7.5,
+    defaultWorkers:2,
+    travelTimeRate:30,    // £ per hour of travel time
+    mileageRate:0.45,     // £ per mile
+    wasteChargeDefault:0, // £ default waste disposal
+    equipChargeDefault:0, // £ default equipment
+    rounding:5,           // round customer prices to nearest £
+    validityDays:30,
+    depositPct:25,
+    localTravelMiles:10,  // travel allowance included free
+    showVatSeparately:true,
+    showLNH:true,         // show low / normal / high
+    lowAdjPct:-7.5,       // low estimate = normal + this %
+    highAdjPct:12.5,      // high estimate = normal + this %
+    pwMinJob:120,         // pressure washing minimum ex VAT
+    pwRateM2:4,           // basic wash £/m²
+    pwNormalDirt:1.15, pwHeavyDirt:1.4, pwHardAccess:1.15,
+    paymentTerms:"Payment is due within 7 days of completion. We accept bank transfer and card payments.",
+    unforeseenClause:"Please note: hidden ground conditions such as buried concrete, tree roots, rotten timber, underground services or other unforeseen issues cannot always be identified before work begins. If significant additional work is required we will always discuss and agree a revised price with you before proceeding.",
+    quoteFooter:"Thank you for the opportunity to quote for this work. Please contact us with any questions."
+  };
+}
+
+/* Settings screen field definitions (rendered dynamically) */
+const SETTINGS_FIELDS = [
+ {group:"Company"},
+ {k:"companyName",label:"Company name",type:"text"},
+ {k:"country",label:"Country",type:"text"},
+ {k:"vatRegistered",label:"VAT registered",type:"check"},
+ {k:"vatRate",label:"VAT rate %",type:"num",min:0,max:100},
+ {k:"showVatSeparately",label:"Show VAT separately on quotes",type:"check"},
+ {group:"Labour & minimum charges"},
+ {k:"sellRate",label:"Labour selling rate £/worker/hour",type:"num",min:0},
+ {k:"costRate",label:"Internal labour cost £/worker/hour",type:"num",min:0},
+ {k:"minJob",label:"Minimum job charge £ (ex VAT)",type:"num",min:0},
+ {k:"minHalfDay",label:"Minimum half-day charge £ (ex VAT)",type:"num",min:0},
+ {k:"dayHours",label:"Standard working day (hours)",type:"num",min:1,max:24},
+ {k:"defaultWorkers",label:"Default number of workers",type:"num",min:1,max:20},
+ {group:"Materials & risk"},
+ {k:"wastagePct",label:"Material wastage %",type:"num",min:0,max:100},
+ {k:"handlingPct",label:"Material handling / collection %",type:"num",min:0,max:100},
+ {k:"contingencyPct",label:"Default contingency %",type:"num",min:0,max:100},
+ {group:"Travel, waste & equipment"},
+ {k:"travelTimeRate",label:"Travel time charge £/hour",type:"num",min:0},
+ {k:"mileageRate",label:"Mileage charge £/mile",type:"num",min:0},
+ {k:"localTravelMiles",label:"Local travel allowance (miles included)",type:"num",min:0},
+ {k:"wasteChargeDefault",label:"Default waste disposal charge £",type:"num",min:0},
+ {k:"equipChargeDefault",label:"Default equipment / machinery charge £",type:"num",min:0},
+ {group:"Pricing & quotes"},
+ {k:"rounding",label:"Round customer prices to nearest £ (0 = exact)",type:"num",min:0},
+ {k:"validityDays",label:"Default estimate validity (days)",type:"num",min:1},
+ {k:"depositPct",label:"Default deposit %",type:"num",min:0,max:100},
+ {k:"showLNH",label:"Show low / normal / high recommendations",type:"check"},
+ {k:"lowAdjPct",label:"Low estimate adjustment % (usually negative)",type:"num",min:-50,max:0},
+ {k:"highAdjPct",label:"High estimate adjustment %",type:"num",min:0,max:100},
+ {group:"Pressure washing assumptions"},
+ {k:"pwMinJob",label:"Minimum pressure-washing job £ (ex VAT)",type:"num",min:0},
+ {k:"pwRateM2",label:"Basic wash rate £/m²",type:"num",min:0},
+ {k:"pwNormalDirt",label:"Normal dirt multiplier",type:"num",min:1,max:5,step:.05},
+ {k:"pwHeavyDirt",label:"Heavy dirt multiplier",type:"num",min:1,max:5,step:.05},
+ {k:"pwHardAccess",label:"Difficult access multiplier",type:"num",min:1,max:5,step:.05},
+ {group:"Standard quote wording"},
+ {k:"paymentTerms",label:"Payment terms",type:"textarea"},
+ {k:"unforeseenClause",label:"Unforeseen conditions clause",type:"textarea"},
+ {k:"quoteFooter",label:"Quote footer",type:"textarea"}
+];
+
+/* ============================================================
+   3. DEFAULT DATA — LABOUR ASSUMPTIONS
+   Times in minutes for ONE worker. Multipliers are unitless.
+   ============================================================ */
+function defaultLabour(){
+  return {
+    /* --- Fencing --- */
+    f_siteSetup:30,        f_setOutPerM:2,
+    f_removeFencePerM:6,   f_removePostEach:15,
+    f_timberPost:25,       f_concretePost:40,
+    f_panelEach:20,        f_slatHPerM:6,        f_slatVPerM:9,
+    f_featherBoard:1.5,    f_railEach:8,         f_gravelBoard:8,
+    f_cappingPerM:4,       f_compositeBayEach:45,
+    f_gateBuild:150,       f_gateInstall:60,     f_gateDoubleInstall:100,
+    f_trellisEach:12,      f_treatPerM:5,
+    f_heightChangeEach:15, f_cornerEach:20,      f_stepEach:15,
+    /* --- Ground / access multipliers (fencing) --- */
+    m_groundNormal:1, m_groundHard:1.3, m_groundConcrete:1.55, m_groundRoots:1.35,
+    m_slope:1.2, m_accessNormal:1, m_accessRestricted:1.2, m_accessVeryRestricted:1.4,
+    m_longCarry:1.15, m_aroundPlants:1.1,
+    /* --- Decking --- */
+    d_siteSetup:30,
+    d_removePerM2:12,      d_frameInspect:45,    d_frameRepairJoist:30,
+    d_groundPrepPerM2:10,  d_membranePerM2:3,
+    d_subframePerM2:25,    d_aluSubframePerM2:30,
+    d_timberBoardsPerM2:20,d_compositeBoardsPerM2:26,
+    d_borderPerM:10,       d_fasciaPerM:8,       d_skirtingPerM:8,
+    d_stepEach:45,         d_handrailPerM:20,    d_balustradePerM:25,
+    d_oilPerM2:6,
+    m_dRaised:1.25, m_dMultiLevel:1.3, m_dDiagonal:1.15, m_dCurved:1.3,
+    m_dComplexShape:1.2, m_dRestricted:1.15, m_dLongCarry:1.1,
+    /* --- Pressure washing (minutes per m² by dirt level handled via settings mults) --- */
+    p_washPerM2:3, p_chemPerM2:1.2, p_sandPerM2:2, p_sealPerM2:2.5,
+    p_furnitureMove:20, p_weedPerM2:1, p_oilStainEach:20, p_sludgeRemoval:30, p_setup:20,
+    /* --- Garden (minutes per visit, one worker) --- */
+    g_tiny:45, g_small:75, g_medium:120, g_large:210, g_xlarge:330,
+    g_overgrownMult:1.5, g_severeMult:2.2, g_slopeMult:1.2,
+    g_edgingPerM:1.5, g_strimmingPerVisit:20, g_hedgePerM:12, g_hedgeHighMult:1.4,
+    g_obstacleEach:3, g_collectMult:1.2,
+    /* --- Gutter cleaning (minutes) --- */
+    u_bungalow:60, u_terrace:75, u_semi:90, u_detached:120, u_commercial:240,
+    u_storeyMult:1.25, u_heavyBlockMult:1.35, u_plantsEach:10,
+    u_downpipeEach:10, u_downpipeDismantle:25, u_conservatory:25, u_extension:20, u_garage:15,
+    u_ladderMult:1.2, u_photoTime:10,
+    /* --- Flat-pack general --- */
+    h_packagingDisposal:15, h_wallFixMasonry:20, h_wallFixStud:12, h_noLiftPerFloor:8
+  };
+}
+
+/* Labour editor layout: groups of {k,label,unit} */
+const LABOUR_GROUPS = [
+ {name:"Fencing — base times", items:[
+  ["f_siteSetup","Site setup","min/job"],["f_setOutPerM","Setting out","min/m"],
+  ["f_removeFencePerM","Existing fence removal","min/m"],["f_removePostEach","Existing post removal","min/post"],
+  ["f_timberPost","Install timber post","min/post"],["f_concretePost","Install concrete post","min/post"],
+  ["f_panelEach","Fit fence panel","min/panel"],["f_slatHPerM","Horizontal slats","min/m of fence"],
+  ["f_slatVPerM","Vertical slats","min/m of fence"],["f_featherBoard","Feather-edge board","min/board"],
+  ["f_railEach","Fit rail","min/rail"],["f_gravelBoard","Fit gravel board","min/board"],
+  ["f_cappingPerM","Capping","min/m"],["f_compositeBayEach","Composite bay build","min/bay"],
+  ["f_gateBuild","Gate construction (made on site)","min/gate"],["f_gateInstall","Gate installation","min/gate"],
+  ["f_gateDoubleInstall","Double gate installation","min/pair"],["f_trellisEach","Trellis installation","min/panel"],
+  ["f_treatPerM","Timber treatment","min/m"],["f_heightChangeEach","Change in height","min/each"],
+  ["f_cornerEach","Corner","min/each"],["f_stepEach","Stepped section","min/each"]]},
+ {name:"Fencing — ground & access multipliers", items:[
+  ["m_groundNormal","Normal soil","×"],["m_groundHard","Hard / stony ground","×"],
+  ["m_groundConcrete","Existing concrete","×"],["m_groundRoots","Roots","×"],
+  ["m_slope","Sloped ground","×"],["m_accessRestricted","Restricted access","×"],
+  ["m_accessVeryRestricted","Very restricted access","×"],["m_longCarry","Long material carry","×"],
+  ["m_aroundPlants","Working around plants / buildings","×"]]},
+ {name:"Decking — base times", items:[
+  ["d_siteSetup","Site setup","min/job"],["d_removePerM2","Existing decking removal","min/m²"],
+  ["d_frameInspect","Existing frame inspection","min/job"],["d_frameRepairJoist","Frame repair","min/joist"],
+  ["d_groundPrepPerM2","Ground preparation","min/m²"],["d_membranePerM2","Membrane installation","min/m²"],
+  ["d_subframePerM2","Timber subframe installation","min/m²"],["d_aluSubframePerM2","Aluminium subframe installation","min/m²"],
+  ["d_timberBoardsPerM2","Timber decking installation","min/m²"],["d_compositeBoardsPerM2","Composite decking installation","min/m²"],
+  ["d_borderPerM","Picture-frame border","min/m"],["d_fasciaPerM","Fascia","min/m"],
+  ["d_skirtingPerM","Skirting","min/m"],["d_stepEach","Steps","min/step"],
+  ["d_handrailPerM","Handrail","min/m"],["d_balustradePerM","Balustrade","min/m"],
+  ["d_oilPerM2","Treatment / oiling","min/m²"]]},
+ {name:"Decking — multipliers", items:[
+  ["m_dRaised","Raised decking","×"],["m_dMultiLevel","Multi-level","×"],
+  ["m_dDiagonal","Diagonal boards","×"],["m_dCurved","Curved edges","×"],
+  ["m_dComplexShape","Complicated shape","×"],["m_dRestricted","Restricted access","×"],
+  ["m_dLongCarry","Long carrying distance","×"]]},
+ {name:"Pressure washing", items:[
+  ["p_setup","Set up & pack away","min/job"],["p_washPerM2","Washing","min/m²"],
+  ["p_chemPerM2","Chemical treatment","min/m²"],["p_sandPerM2","Re-sanding","min/m²"],
+  ["p_sealPerM2","Sealing","min/m²"],["p_furnitureMove","Furniture movement","min/job"],
+  ["p_weedPerM2","Weed removal","min/m²"],["p_oilStainEach","Oil stain treatment","min/stain"],
+  ["p_sludgeRemoval","Waste / sludge removal","min/job"]]},
+ {name:"Garden maintenance", items:[
+  ["g_tiny","Tiny garden visit","min"],["g_small","Small garden visit","min"],
+  ["g_medium","Medium garden visit","min"],["g_large","Large garden visit","min"],
+  ["g_xlarge","Very large garden visit","min"],
+  ["g_overgrownMult","Moderately overgrown","×"],["g_severeMult","Severely overgrown","×"],
+  ["g_slopeMult","Sloped garden","×"],["g_edgingPerM","Lawn edging","min/m"],
+  ["g_strimmingPerVisit","Strimming","min/visit"],["g_hedgePerM","Hedge trimming","min/m"],
+  ["g_hedgeHighMult","Tall hedge (over 2 m)","×"],["g_obstacleEach","Obstacle","min/each"],
+  ["g_collectMult","Grass collection","×"]]},
+ {name:"Gutter cleaning", items:[
+  ["u_bungalow","Bungalow","min"],["u_terrace","Terrace","min"],["u_semi","Semi-detached","min"],
+  ["u_detached","Detached","min"],["u_commercial","Commercial","min"],
+  ["u_storeyMult","Per storey above 2","×"],["u_heavyBlockMult","Heavy blockage","×"],
+  ["u_plantsEach","Plants growing from gutter","min/each"],["u_downpipeEach","Downpipe clearing","min/each"],
+  ["u_downpipeDismantle","Downpipe dismantling","min/each"],["u_conservatory","Conservatory","min"],
+  ["u_extension","Extension","min"],["u_garage","Garage","min"],
+  ["u_ladderMult","Ladder access (no vacuum)","×"],["u_photoTime","Before/after photos","min"]]},
+ {name:"Flat-pack & handyman extras", items:[
+  ["h_packagingDisposal","Packaging disposal","min/item"],["h_wallFixMasonry","Masonry wall fixing","min/fix"],
+  ["h_wallFixStud","Stud wall fixing","min/fix"],["h_noLiftPerFloor","Carrying up stairs (no lift)","min/floor"]]}
+];
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   4. DEFAULT DATA — MATERIALS
+   Prices are typical UK trade prices ex VAT — edit to suit.
+   ============================================================ */
+function mat(name,cat,dims,unit,pack,priceEx,notes){
+  return {id:uid()+Math.random().toString(36).slice(2,5),name,cat,dims,unit,pack:pack||1,
+          priceEx, supplier:"", code:"", updated:todayISO(), notes:notes||"", active:true};
+}
+const MAT_CATEGORIES=["Fencing — posts","Fencing — boards & slats","Fencing — panels","Fencing — rails & framing",
+ "Fencing — gravel boards & capping","Fencing — composite","Gates & ironmongery","Fixings","Concrete & aggregates",
+ "Decking — boards","Decking — subframe","Decking — fixings & accessories","Decking — balustrade & steps",
+ "Membranes & tapes","Treatments & finishes","Pressure washing","Garden","Equipment hire","Waste disposal","Other"];
+const MAT_UNITS=["each","linear metre","square metre","cubic metre","pack","bag","box","roll","pair","kit","day hire","custom"];
+
+function defaultMaterials(){
+  return [
+   mat("Timber fence post 100×100mm 2.4m","Fencing — posts","100×100mm × 2.4m","each",1,13.50,"UC4 treated"),
+   mat("Timber fence post 100×100mm 3.0m","Fencing — posts","100×100mm × 3.0m","each",1,17.50,"UC4 treated"),
+   mat("Concrete slotted post 2.4m","Fencing — posts","100×100mm × 2.4m","each",1,32.00,""),
+   mat("Concrete slotted post 2.7m","Fencing — posts","100×100mm × 2.7m","each",1,38.00,""),
+   mat("Treated slat 120×21mm 3.6m","Fencing — boards & slats","120×21mm × 3.6m","each",1,7.20,"Planed treated softwood"),
+   mat("Cedar slat 94×18mm 3.6m","Fencing — boards & slats","94×18mm × 3.6m","each",1,16.50,"Western red cedar"),
+   mat("Feather-edge board 125×11mm 1.65m","Fencing — boards & slats","125×11mm × 1.65m","each",1,2.20,"Treated brown"),
+   mat("Feather-edge board 125×11mm 1.8m","Fencing — boards & slats","125×11mm × 1.8m","each",1,2.45,"Treated brown"),
+   mat("Picket pale 70×20mm 0.9m","Fencing — boards & slats","70×20mm × 0.9m","each",1,1.60,"Round top"),
+   mat("Lap panel 1.83×1.83m (6×6)","Fencing — panels","1.83 × 1.83m","each",1,32.00,"Waney edge"),
+   mat("Closeboard panel 1.83×1.83m (6×6)","Fencing — panels","1.83 × 1.83m","each",1,55.00,"Heavy duty"),
+   mat("Decorative panel 1.8×1.8m","Fencing — panels","1.8 × 1.8m","each",1,85.00,"Venetian style"),
+   mat("Trellis-top panel 1.83×1.83m","Fencing — panels","1.83 × 1.83m","each",1,68.00,"300mm trellis"),
+   mat("Trellis panel 1.83×0.3m","Fencing — panels","1.83 × 0.3m","each",1,14.00,""),
+   mat("Composite fence panel kit 1.83m bay","Fencing — composite","1.83 × 1.8m bay","kit",1,175.00,"Boards for one bay"),
+   mat("Composite fence board 1.83m","Fencing — composite","150×21mm × 1.83m","each",1,17.50,""),
+   mat("Aluminium fence post 2.4m","Fencing — composite","60×60mm × 2.4m","each",1,42.00,"Powder coated"),
+   mat("Composite post cap","Fencing — composite","70×70mm","each",1,6.50,""),
+   mat("Cant rail (arris) 47×75mm 3.6m","Fencing — rails & framing","47×75mm × 3.6m","each",1,8.90,"Treated"),
+   mat("Rail 47×100mm 3.6m","Fencing — rails & framing","47×100mm × 3.6m","each",1,11.80,"C16 treated"),
+   mat("Battens 25×38mm 3.6m","Fencing — rails & framing","25×38mm × 3.6m","each",1,3.40,"Treated"),
+   mat("Gravel board timber 150×22mm 3.6m","Fencing — gravel boards & capping","150×22mm × 3.6m","each",1,8.80,"Treated"),
+   mat("Gravel board concrete 1.83m","Fencing — gravel boards & capping","150×50mm × 1.83m","each",1,17.50,""),
+   mat("Capping rail 70×32mm 3.6m","Fencing — gravel boards & capping","70×32mm × 3.6m","each",1,7.40,"Weathered top"),
+   mat("Counter rail 47×50mm 3.6m","Fencing — gravel boards & capping","47×50mm × 3.6m","each",1,6.20,""),
+   mat("Side gate — ready made 6ft","Gates & ironmongery","0.9 × 1.83m","each",1,95.00,"Featheredge ledged & braced"),
+   mat("Gate hinge pair heavy duty","Gates & ironmongery","450mm band","pair",1,12.00,""),
+   mat("Gate latch auto","Gates & ironmongery","","each",1,9.50,""),
+   mat("Gate lock long throw","Gates & ironmongery","","each",1,32.00,""),
+   mat("Drop bolt","Gates & ironmongery","","each",1,11.00,""),
+   mat("Gate frame timber 70×44mm 2.4m","Gates & ironmongery","70×44mm × 2.4m","each",1,7.80,"Planed treated"),
+   mat("Decking screws 4.5×65mm (box 200)","Fixings","4.5 × 65mm","box",200,11.50,""),
+   mat("Exterior screws 5×80mm (box 100)","Fixings","5 × 80mm","box",100,9.80,""),
+   mat("Galvanised nails 65mm (1kg)","Fixings","65mm","bag",1,6.40,"~180 nails/kg"),
+   mat("Panel clips (pack 10)","Fixings","","pack",10,4.50,""),
+   mat("Structural screws 150mm (box 50)","Fixings","7 × 150mm","box",50,21.00,""),
+   mat("Postcrete 20kg","Concrete & aggregates","20kg","bag",1,6.50,""),
+   mat("Ballast 25kg","Concrete & aggregates","25kg","bag",1,3.20,""),
+   mat("Gravel 20mm 25kg","Concrete & aggregates","25kg","bag",1,3.60,""),
+   mat("Softwood deck board 120×28mm 3.6m","Decking — boards","120×28mm × 3.6m","each",1,8.40,"Grooved treated"),
+   mat("Softwood deck board 145×28mm 4.2m","Decking — boards","145×28mm × 4.2m","each",1,12.60,"Grooved treated"),
+   mat("Hardwood deck board 145×21mm 3.9m","Decking — boards","145×21mm × 3.9m","each",1,32.00,"Yellow balau"),
+   mat("Composite deck board 146×22mm 3.66m","Decking — boards","146×22mm × 3.66m","each",1,33.00,"Hollow, woodgrain"),
+   mat("Premium composite board 150×25mm 3.6m","Decking — boards","150×25mm × 3.6m","each",1,48.00,"Solid, capped"),
+   mat("Joist 47×150mm 3.6m C16","Decking — subframe","47×150mm × 3.6m","each",1,14.80,"Treated"),
+   mat("Joist 47×100mm 3.6m C16","Decking — subframe","47×100mm × 3.6m","each",1,10.90,"Treated"),
+   mat("Beam 47×200mm 4.8m C24","Decking — subframe","47×200mm × 4.8m","each",1,29.00,"Treated"),
+   mat("Deck support post 100×100mm 2.4m","Decking — subframe","100×100mm × 2.4m","each",1,13.50,"UC4"),
+   mat("Aluminium joist 50×30mm 3.6m","Decking — subframe","50×30mm × 3.6m","each",1,28.00,""),
+   mat("Adjustable pedestal","Decking — subframe","35–70mm","each",1,7.20,""),
+   mat("Concrete padstone 440×140×100","Decking — subframe","440×140×100mm","each",1,4.80,""),
+   mat("Ground screw 865mm","Decking — subframe","865mm","each",1,19.50,""),
+   mat("Hidden deck fixing clips (pack 100)","Decking — fixings & accessories","","pack",100,26.00,"T-clip style with screws"),
+   mat("Composite starter clips (pack 50)","Decking — fixings & accessories","","pack",50,14.00,""),
+   mat("Colour-matched screws (box 100)","Decking — fixings & accessories","","box",100,18.00,""),
+   mat("Composite fascia board 140×10mm 3.6m","Decking — fixings & accessories","140×10mm × 3.6m","each",1,24.00,""),
+   mat("Composite corner trim 3.6m","Decking — fixings & accessories","40×40mm × 3.6m","each",1,16.00,""),
+   mat("Board end caps (pack 10)","Decking — fixings & accessories","","pack",10,8.00,""),
+   mat("Balustrade handrail 3.6m","Decking — balustrade & steps","70×44mm × 3.6m","each",1,14.50,"Treated, profiled"),
+   mat("Spindle 41×41mm 0.9m","Decking — balustrade & steps","41×41mm × 0.9m","each",1,2.60,"Treated"),
+   mat("Glass balustrade panel 800×750mm","Decking — balustrade & steps","800×750×10mm","each",1,58.00,"Toughened"),
+   mat("Joist tape 65mm × 20m","Membranes & tapes","65mm × 20m","roll",1,16.00,"Butyl"),
+   mat("Weed membrane 2×25m","Membranes & tapes","2 × 25m (50m²)","roll",1,24.00,"Heavy duty woven"),
+   mat("Timber treatment 5L","Treatments & finishes","5 litres","each",1,22.00,"~25m² per coat"),
+   mat("Decking oil 5L","Treatments & finishes","5 litres","each",1,34.00,"~30m² per coat"),
+   mat("Anti-slip decking coating 2.5L","Treatments & finishes","2.5 litres","each",1,29.00,""),
+   mat("Patio cleaner concentrate 5L","Pressure washing","5 litres","each",1,18.00,"Covers ~100m² diluted"),
+   mat("Kiln-dried sand 20kg","Pressure washing","20kg","bag",1,5.80,"~8m² per bag re-sand"),
+   mat("Block paving sealer 5L","Pressure washing","5 litres","each",1,42.00,"~20m² per coat"),
+   mat("Green waste sack","Garden","90L","each",1,1.20,"Heavy duty"),
+   mat("Skip hire 6-yard","Equipment hire","6 cubic yards","each",1,230.00,"Typical local price"),
+   mat("Mini digger day hire","Equipment hire","1.5t","day hire",1,110.00,"Plus fuel"),
+   mat("Wacker plate day hire","Equipment hire","","day hire",1,45.00,""),
+   mat("Waste disposal — mixed (per load)","Waste disposal","transit load","each",1,90.00,"Licensed tip charge + time"),
+   mat("Waste disposal — green (per load)","Waste disposal","transit load","each",1,60.00,"")
+  ];
+}
+function findMat(nameFrag){
+  const f=nameFrag.toLowerCase();
+  return state.materials.find(m=>m.active!==false && m.name.toLowerCase().includes(f));
+}
+function matPrice(nameFrag, fallback){
+  const m=findMat(nameFrag);
+  return m? pnum(m.priceEx)/Math.max(1,pnum(m.pack,1)||1) : fallback;
+}
+function matPackPrice(nameFrag, fallback){
+  const m=findMat(nameFrag);
+  return m? pnum(m.priceEx) : fallback;
+}
+
+/* ============================================================
+   5. DEFAULT DATA — PRESETS
+   A preset stores: service, section-type defaults, wording.
+   ============================================================ */
+function preset(name, service, secType, defaults, wording){
+  return {id:uid()+Math.random().toString(36).slice(2,4), name, service, secType,
+          defaults: defaults||{}, wording: wording||"", notes:""};
+}
+function defaultPresets(){
+  return [
+   preset("Standard 4 ft horizontal timber slat fence","fencing","slatted",
+     {heightFt:"4", orientation:"horizontal", slatMaterial:"treated", slatW:120, slatT:21, slatLen:3.6,
+      slatPrice:7.20, gap:10, doubleSided:false, postType:"timber", postSpacing:1.8, postPrice:13.50,
+      cappingReq:true, treatReq:false, workers:2}),
+   preset("Standard 6 ft horizontal timber slat fence","fencing","slatted",
+     {heightFt:"6", orientation:"horizontal", slatMaterial:"treated", slatW:120, slatT:21, slatLen:3.6,
+      slatPrice:7.20, gap:10, doubleSided:false, postType:"timber", postSpacing:1.8, postPrice:17.50,
+      cappingReq:true, treatReq:false, workers:2}),
+   preset("6 ft feather-edge fence — timber posts","fencing","feather",
+     {heightFt:"6", boardW:125, boardT:11, boardPrice:2.20, overlap:32, postType:"timber", postSpacing:2.4,
+      postPrice:17.50, railRows:3, gravelBoards:true, gravelType:"timber", cappingReq:true, workers:2}),
+   preset("6 ft feather-edge fence — concrete posts","fencing","feather",
+     {heightFt:"6", boardW:125, boardT:11, boardPrice:2.20, overlap:32, postType:"concrete", postSpacing:2.4,
+      postPrice:38.00, railRows:3, gravelBoards:true, gravelType:"concrete", cappingReq:true, workers:2}),
+   preset("6 ft panel fence — timber posts","fencing","panel",
+     {heightFt:"6", panelType:"lap", panelW:1.83, panelPrice:32.00, postType:"timber", postPrice:17.50,
+      gravelBoards:true, gravelType:"timber", workers:2}),
+   preset("6 ft panel fence — concrete posts","fencing","panel",
+     {heightFt:"6", panelType:"closeboard", panelW:1.83, panelPrice:55.00, postType:"concrete", postPrice:38.00,
+      gravelBoards:true, gravelType:"concrete", workers:2}),
+   preset("Composite fence panel system","fencing","composite",
+     {heightFt:"6", systemName:"Composite panel kit", priceBasis:"kit", bayW:1.83, kitPrice:175.00,
+      postType:"aluminium", postPrice:42.00, postCaps:true, capPrice:6.50, workers:2}),
+   preset("Standard softwood decking","decking","deck",
+     {installType:"new", material:"softwood", boardW:120, boardT:28, boardLen:3.6, boardPrice:8.40,
+      gap:5, joistSpacing:400, joistPrice:14.80, joistLen:3.6, subframe:"timber", workers:2}),
+   preset("Softwood decking re-board","decking","deck",
+     {installType:"reboard", material:"softwood", boardW:120, boardT:28, boardLen:3.6, boardPrice:8.40,
+      gap:5, subframe:"existing", frameReusePct:100, workers:2}),
+   preset("Composite decking — timber subframe","decking","deck",
+     {installType:"new", material:"composite", boardW:146, boardT:22, boardLen:3.66, boardPrice:33.00,
+      gap:6, joistSpacing:300, joistPrice:14.80, joistLen:3.6, subframe:"timber", hiddenFix:true, workers:2}),
+   preset("Composite decking — aluminium subframe","decking","deck",
+     {installType:"new", material:"composite", boardW:146, boardT:22, boardLen:3.66, boardPrice:33.00,
+      gap:6, joistSpacing:300, joistPrice:28.00, joistLen:3.6, subframe:"aluminium", hiddenFix:true, workers:2}),
+   preset("Standard driveway pressure wash","pressure",null,
+     {surface:"block", areaM2:40, dirt:"normal", resand:true, workers:1}),
+   preset("Standard gutter clean","gutter",null,
+     {propertyType:"semi", storeys:2, elevations:"all", method:"vac", downpipes:4, workers:1}),
+   preset("Standard flat-pack wardrobe assembly","flatpack",null,
+     {itemKey:"wardrobe_small", qty:1, workers:1})
+  ];
+}
+
+/* ============================================================
+   6. FLAT-PACK ITEM PRESETS (editable via Service presets screen
+      values; base catalogue here)
+      [normal min, difficult min, workers, min price £, materials £, packaging min]
+   ============================================================ */
+const FLATPACK_ITEMS = {
+  bed_single:      {label:"Single bed",              n:45,  d:75,  w:1, min:40,  matAllow:0},
+  bed_double:      {label:"Double bed",              n:60,  d:100, w:1, min:50,  matAllow:0},
+  bed_bunk:        {label:"Bunk bed",                n:110, d:170, w:1, min:80,  matAllow:0},
+  wardrobe_small:  {label:"Small wardrobe (2 door)", n:90,  d:150, w:1, min:70,  matAllow:0},
+  wardrobe_large:  {label:"Large wardrobe (3+ door)",n:150, d:240, w:2, min:110, matAllow:0},
+  wardrobe_slide:  {label:"Sliding-door wardrobe",   n:210, d:330, w:2, min:150, matAllow:0},
+  drawers:         {label:"Chest of drawers",        n:75,  d:120, w:1, min:55,  matAllow:0},
+  desk:            {label:"Desk",                    n:50,  d:85,  w:1, min:45,  matAllow:0},
+  table_dining:    {label:"Dining table",            n:45,  d:75,  w:1, min:45,  matAllow:0},
+  dining_set:      {label:"Dining set (table + 4 chairs)", n:100, d:160, w:1, min:80, matAllow:0},
+  shelving:        {label:"Shelving unit",           n:40,  d:70,  w:1, min:40,  matAllow:0},
+  tv_bracket:      {label:"Television bracket",      n:45,  d:80,  w:1, min:55,  matAllow:8,  wall:true},
+  curtain_pole:    {label:"Curtain pole",            n:35,  d:60,  w:1, min:40,  matAllow:5,  wall:true},
+  blind:           {label:"Blind fitting",           n:35,  d:60,  w:1, min:40,  matAllow:5,  wall:true},
+  mirror:          {label:"Mirror hanging",          n:30,  d:55,  w:1, min:40,  matAllow:6,  wall:true},
+  picture:         {label:"Picture hanging",         n:15,  d:30,  w:1, min:30,  matAllow:3,  wall:true},
+  shed_small:      {label:"Small garden shed (6×4)", n:180, d:280, w:2, min:150, matAllow:10},
+  shed_plastic:    {label:"Plastic shed",            n:150, d:240, w:2, min:130, matAllow:5},
+  shed_timber:     {label:"Timber shed (8×6)",       n:240, d:360, w:2, min:190, matAllow:15},
+  storage_box:     {label:"Garden storage box",      n:60,  d:100, w:1, min:50,  matAllow:0},
+  handyman:        {label:"General handyman work (per hour entered)", n:60, d:90, w:1, min:40, matAllow:0},
+  custom:          {label:"Custom item",             n:60,  d:100, w:1, min:40,  matAllow:0}
+};
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   7. GENERIC FORM RENDERING
+   Fields defined as {k,label,type,opts,min,max,step,hint,showIf,half}
+   type: num | text | select | check | textarea | date
+   ============================================================ */
+function fieldHTML(f, obj){
+  const v = obj[f.k];
+  const id = "fld_"+f.k;
+  let inner="";
+  if (f.type==="select"){
+    inner = `<select id="${id}" data-k="${f.k}">` +
+      f.opts.map(o=>{
+        const [val,lab] = Array.isArray(o)? o : [o,o];
+        return `<option value="${esc(val)}" ${String(v)===String(val)?"selected":""}>${esc(lab)}</option>`;
+      }).join("") + `</select>`;
+  } else if (f.type==="check"){
+    inner = `<label style="display:flex;align-items:center;gap:.5rem;font-weight:600;min-height:44px;margin:0">
+      <input type="checkbox" id="${id}" data-k="${f.k}" ${v?"checked":""}> ${esc(f.label)}</label>`;
+    return `<div class="field">${inner}${f.hint?`<div class="hint">${esc(f.hint)}</div>`:""}</div>`;
+  } else if (f.type==="textarea"){
+    inner = `<textarea id="${id}" data-k="${f.k}">${esc(v??"")}</textarea>`;
+  } else if (f.type==="num"){
+    inner = `<input type="number" inputmode="decimal" id="${id}" data-k="${f.k}" value="${v??""}"
+      ${f.min!=null?`min="${f.min}"`:""} ${f.max!=null?`max="${f.max}"`:""} step="${f.step??"any"}">`;
+  } else if (f.type==="date"){
+    inner = `<input type="date" id="${id}" data-k="${f.k}" value="${esc(v??"")}">`;
+  } else {
+    inner = `<input type="text" id="${id}" data-k="${f.k}" value="${esc(v??"")}">`;
+  }
+  return `<div class="field"><label for="${id}">${esc(f.label)}</label>${inner}
+    ${f.hint?`<div class="hint">${esc(f.hint)}</div>`:""}</div>`;
+}
+
+/** Render a list of fields into container, binding changes into obj, calling onChange after each edit. */
+function renderFields(container, defs, obj, onChange, cols){
+  container.innerHTML = `<div class="grid ${cols||"g3"}">` + defs.map(f=>{
+    if (f.group) return `</div><h3 style="margin:.8rem 0 .4rem;color:var(--brand-dark)">${esc(f.group)}</h3><div class="grid ${cols||"g3"}">`;
+    if (f.showIf && !f.showIf(obj)) return "";
+    return fieldHTML(f, obj);
+  }).join("") + `</div>`;
+  container.querySelectorAll("[data-k]").forEach(el=>{
+    el.addEventListener(el.tagName==="SELECT"||el.type==="checkbox"||el.type==="date" ? "change":"input", ()=>{
+      const k = el.dataset.k;
+      const def = defs.find(d=>d.k===k);
+      if (el.type==="checkbox") obj[k]=el.checked;
+      else if (def && def.type==="num"){
+        let n = num(el.value, 0);
+        if (def.min!=null && n<def.min && el.value!=="") { n=def.min; }
+        if (def.max!=null && n>def.max) { n=def.max; }
+        obj[k]= el.value===""? 0 : n;
+      }
+      else obj[k]=el.value;
+      if (onChange) onChange(k, obj[k]);
+    });
+  });
+}
+
+/* ============================================================
+   8. NAVIGATION
+   ============================================================ */
+function showScreen(name){
+  $$(".screen").forEach(s=>s.classList.remove("active"));
+  const scr=$("#screen-"+name); if(scr) scr.classList.add("active");
+  $$("#mainNav button").forEach(b=>b.classList.toggle("active", b.dataset.screen===name));
+  $("#mainNav").classList.remove("open");
+  window.scrollTo(0,0);
+  if (name==="dashboard") renderDashboard();
+  if (name==="saved") renderSavedList();
+  if (name==="materials") renderMaterials();
+  if (name==="labour") renderLabourEditor();
+  if (name==="presets") renderPresets();
+  if (name==="settings") renderSettingsEditor();
+  if (name==="help") renderHelp();
+}
+
+/* ============================================================
+   9. MODAL & CONFIRM
+   ============================================================ */
+function openModal(title, bodyHTML, actions){
+  $("#modalTitle").textContent = title;
+  $("#modalBody").innerHTML = bodyHTML;
+  const act=$("#modalActions"); act.innerHTML="";
+  (actions||[]).forEach(a=>{
+    const b=document.createElement("button");
+    b.className="btn "+(a.cls||"");
+    b.textContent=a.label;
+    b.onclick=()=>{ if(!a.keepOpen) closeModal(); if(a.fn) a.fn(); };
+    act.appendChild(b);
+  });
+  $("#modalBack").classList.add("open");
+}
+function closeModal(){ $("#modalBack").classList.remove("open"); }
+function confirmDlg(title, msg, onYes, yesLabel){
+  openModal(title, `<p>${esc(msg)}</p>`, [
+    {label:"Cancel"},
+    {label:yesLabel||"Yes, continue", cls:"danger", fn:onYes}
+  ]);
+}
+
+/* ============================================================
+   10. DASHBOARD
+   ============================================================ */
+const SERVICE_LABELS = {fencing:"Fencing", decking:"Decking", pressure:"Pressure washing",
+  garden:"Grass & garden", gutter:"Gutter cleaning", flatpack:"Flat-pack / handyman", custom:"Custom (T&M)"};
+
+function renderDashboard(){
+  $("#dashSavedCount").textContent = state.estimates.length + " saved estimate" + (state.estimates.length===1?"":"s");
+  const recent = [...state.estimates].sort((a,b)=>(b.savedAt||"").localeCompare(a.savedAt||"")).slice(0,6);
+  $("#dashRecent").innerHTML = recent.length ? estTableHTML(recent) : `<p class="muted" style="padding:.7rem">No estimates yet — create your first one above.</p>`;
+  bindEstTable($("#dashRecent"));
+}
+
+/* ============================================================
+   11. SETTINGS SCREEN
+   ============================================================ */
+let settingsDraft=null;
+function renderSettingsEditor(){
+  settingsDraft = JSON.parse(JSON.stringify(state.settings));
+  renderFields($("#settingsEditor"), SETTINGS_FIELDS, settingsDraft, null, "g3");
+}
+function saveSettings(){
+  // validation
+  if (!String(settingsDraft.companyName).trim()){ toast("⚠ Company name is required."); return; }
+  if (settingsDraft.vatRate<0 || settingsDraft.vatRate>100){ toast("⚠ VAT rate must be between 0 and 100."); return; }
+  if (settingsDraft.sellRate<=0){ toast("⚠ Labour selling rate must be greater than zero."); return; }
+  state.settings = settingsDraft;
+  saveState();
+  $("#appTitle").textContent = state.settings.companyName + " — Estimates";
+  toast("✓ Settings saved");
+  renderSettingsEditor();
+}
+
+/* ============================================================
+   12. LABOUR SCREEN
+   ============================================================ */
+let labourDraft=null;
+function renderLabourEditor(){
+  labourDraft = JSON.parse(JSON.stringify(state.labour));
+  const host=$("#labourEditor");
+  host.innerHTML = LABOUR_GROUPS.map((g,gi)=>`
+    <details ${gi===0?"open":""}><summary>${esc(g.name)}</summary><div class="dbody">
+      <div class="grid g3">
+      ${g.items.map(([k,label,unit])=>`
+        <div class="field"><label>${esc(label)} <span class="muted">(${esc(unit)})</span></label>
+        <input type="number" inputmode="decimal" min="0" step="any" data-lk="${k}" value="${labourDraft[k]??0}"></div>`).join("")}
+      </div></div></details>`).join("");
+  host.querySelectorAll("[data-lk]").forEach(el=>{
+    el.addEventListener("input",()=>{ labourDraft[el.dataset.lk]=pnum(el.value,0); });
+  });
+}
+function saveLabour(){
+  state.labour = labourDraft; saveState(); toast("✓ Labour assumptions saved");
+}
+
+/* ============================================================
+   13. MATERIALS SCREEN
+   ============================================================ */
+function renderMaterials(){
+  const catSel=$("#matFilterCat");
+  if (!catSel.options.length){
+    catSel.innerHTML = `<option value="">All categories</option>` + MAT_CATEGORIES.map(c=>`<option>${esc(c)}</option>`).join("");
+  }
+  const q=($("#matSearch").value||"").toLowerCase();
+  const cat=catSel.value;
+  const showArch=$("#matShowArchived").checked;
+  const vr = 1 + pnum(state.settings.vatRate)/100;
+  const rows = state.materials
+    .filter(m=> (showArch || m.active!==false)
+      && (!cat || m.cat===cat)
+      && (!q || (m.name+" "+(m.supplier||"")+" "+(m.notes||"")+" "+(m.code||"")).toLowerCase().includes(q)))
+    .sort((a,b)=> (a.cat||"").localeCompare(b.cat||"") || a.name.localeCompare(b.name));
+  $("#matList").innerHTML = `<table><thead><tr>
+    <th>Name</th><th>Category</th><th>Dimensions</th><th>Unit</th><th class="num">Pack</th>
+    <th class="num">£ ex VAT</th><th class="num">£ inc VAT</th><th>Supplier</th><th>Updated</th><th></th></tr></thead><tbody>` +
+    (rows.length? rows.map(m=>`<tr data-id="${m.id}" ${m.active===false?'style="opacity:.5"':""}>
+      <td>${esc(m.name)}${m.active===false?' <span class="pill draft">archived</span>':""}${m.notes?`<div class="muted small">${esc(m.notes)}</div>`:""}</td>
+      <td class="small">${esc(m.cat||"")}</td><td class="small">${esc(m.dims||"")}</td>
+      <td class="small">${esc(m.unit||"")}</td><td class="num">${pnum(m.pack,1)}</td>
+      <td class="num">${money(pnum(m.priceEx))}</td><td class="num">${money(pnum(m.priceEx)*vr)}</td>
+      <td class="small">${esc(m.supplier||"")}</td><td class="small nowrap">${ukDate(m.updated)}</td>
+      <td class="nowrap"><button class="btn small" data-act="edit">Edit</button>
+        <button class="btn small" data-act="dup">⧉</button>
+        <button class="btn small" data-act="arch" title="${m.active===false?"Unarchive":"Archive"}">${m.active===false?"↩":"🗄"}</button>
+        <button class="btn small danger" data-act="del">✕</button></td></tr>`).join("")
+    : `<tr><td colspan="10" class="muted">No materials match.</td></tr>`) + `</tbody></table>`;
+  $("#matList").querySelectorAll("button[data-act]").forEach(b=>{
+    b.onclick=()=>{
+      const id=b.closest("tr").dataset.id;
+      const m=state.materials.find(x=>x.id===id); if(!m) return;
+      const act=b.dataset.act;
+      if (act==="edit") editMaterial(m);
+      else if (act==="dup"){ const c=JSON.parse(JSON.stringify(m)); c.id=uid(); c.name=m.name+" (copy)"; c.updated=todayISO(); state.materials.push(c); saveState(); renderMaterials(); toast("Material duplicated"); }
+      else if (act==="arch"){ m.active = m.active===false; m.updated=todayISO(); saveState(); renderMaterials(); }
+      else if (act==="del") confirmDlg("Delete material", `Delete "${m.name}" permanently? Estimates that used it keep their own copied prices.`, ()=>{
+        state.materials = state.materials.filter(x=>x.id!==id); saveState(); renderMaterials(); toast("Material deleted");
+      }, "Delete");
+    };
+  });
+}
+
+const MAT_FIELDS = [
+ {k:"name",label:"Material name",type:"text"},
+ {k:"cat",label:"Category",type:"select",opts:MAT_CATEGORIES},
+ {k:"supplier",label:"Supplier",type:"text"},
+ {k:"code",label:"Product code",type:"text"},
+ {k:"dims",label:"Dimensions",type:"text",hint:"e.g. 100×100mm × 2.4m"},
+ {k:"unit",label:"Unit type",type:"select",opts:MAT_UNITS},
+ {k:"pack",label:"Pack quantity",type:"num",min:1},
+ {k:"priceEx",label:"Price £ ex VAT (per pack)",type:"num",min:0},
+ {k:"priceInc",label:"Price £ inc VAT",type:"num",min:0,hint:"Filled automatically from ex-VAT price; edit either."},
+ {k:"notes",label:"Notes",type:"textarea"}
+];
+function editMaterial(m){
+  const isNew = !m;
+  const draft = m ? JSON.parse(JSON.stringify(m))
+    : {id:uid(),name:"",cat:MAT_CATEGORIES[0],supplier:"",code:"",dims:"",unit:"each",pack:1,priceEx:0,updated:todayISO(),notes:"",active:true};
+  const vr = 1 + pnum(state.settings.vatRate)/100;
+  draft.priceInc = Math.round(pnum(draft.priceEx)*vr*100)/100;
+  openModal(isNew?"Add material":"Edit material", `<div id="matForm"></div>`, [
+    {label:"Cancel"},
+    {label:"Save material", cls:"primary", keepOpen:true, fn:()=>{
+      if (!String(draft.name).trim()){ toast("⚠ Material name is required"); return; }
+      if (pnum(draft.priceEx)<0){ toast("⚠ Price cannot be negative"); return; }
+      draft.updated=todayISO();
+      delete draft.priceInc;
+      if (isNew) state.materials.push(draft);
+      else Object.assign(m, draft);
+      saveState(); closeModal(); renderMaterials(); toast("✓ Material saved");
+    }}
+  ]);
+  renderFields($("#matForm"), MAT_FIELDS, draft, (k)=>{
+    if (k==="priceEx"){ draft.priceInc=Math.round(pnum(draft.priceEx)*vr*100)/100; const el=$("#fld_priceInc"); if(el) el.value=draft.priceInc; }
+    if (k==="priceInc"){ draft.priceEx=Math.round(pnum(draft.priceInc)/vr*100)/100; const el=$("#fld_priceEx"); if(el) el.value=draft.priceEx; }
+  }, "g2");
+}
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   14. PRESETS SCREEN
+   ============================================================ */
+let presetDraft=null;
+function renderPresets(){
+  $("#presetList").innerHTML = `<table><thead><tr><th>Name</th><th>Service</th><th>Type</th><th></th></tr></thead><tbody>`+
+   (state.presets.length? state.presets.map(p=>`<tr data-id="${p.id}">
+     <td>${esc(p.name)}${p.notes?`<div class="muted small">${esc(p.notes)}</div>`:""}</td>
+     <td>${esc(SERVICE_LABELS[p.service]||p.service)}</td>
+     <td class="small">${esc(p.secType||"—")}</td>
+     <td class="nowrap"><button class="btn small primary" data-act="use">Use</button>
+       <button class="btn small" data-act="edit">Edit</button>
+       <button class="btn small" data-act="dup">⧉</button>
+       <button class="btn small danger" data-act="del">✕</button></td></tr>`).join("")
+   : `<tr><td colspan="4" class="muted">No presets yet.</td></tr>`)+`</tbody></table>`;
+  $("#presetList").querySelectorAll("button[data-act]").forEach(b=>{
+    b.onclick=()=>{
+      const id=b.closest("tr").dataset.id;
+      const p=state.presets.find(x=>x.id===id); if(!p) return;
+      if (b.dataset.act==="use") newEstimate(p.service, p);
+      else if (b.dataset.act==="edit") editPreset(p);
+      else if (b.dataset.act==="dup"){ const c=JSON.parse(JSON.stringify(p)); c.id=uid(); c.name=p.name+" (copy)"; state.presets.push(c); saveState(); renderPresets(); }
+      else if (b.dataset.act==="del") confirmDlg("Delete preset",`Delete preset "${p.name}"?`,()=>{
+        state.presets=state.presets.filter(x=>x.id!==id); saveState(); renderPresets(); toast("Preset deleted");
+      },"Delete");
+    };
+  });
+}
+function editPreset(p){
+  const isNew=!p;
+  presetDraft = p? JSON.parse(JSON.stringify(p)) : preset("New preset","fencing","slatted",{},"");
+  const card=$("#presetEditorCard"); card.style.display="block";
+  $("#presetEditorTitle").textContent = isNew? "New preset" : "Edit preset: "+presetDraft.name;
+  const host=$("#presetEditor");
+
+  function draw(){
+    host.innerHTML = `<div id="pHead"></div><h3>Preset defaults</h3>
+      <p class="muted small">These values pre-fill the estimate section. Leave anything blank to use app defaults.</p>
+      <div id="pDefaults"></div>
+      <div class="field"><label>Default quote wording (optional — used as the scope of work)</label>
+      <textarea id="pWording">${esc(presetDraft.wording||"")}</textarea></div>
+      <div class="toolbar"><button class="btn primary" id="pSave">💾 Save preset</button>
+      <button class="btn" id="pCancel">Close</button></div>`;
+    const headFields=[
+      {k:"name",label:"Preset name",type:"text"},
+      {k:"service",label:"Service",type:"select",opts:Object.entries(SERVICE_LABELS)},
+      {k:"notes",label:"Notes",type:"text"}
+    ];
+    if (presetDraft.service==="fencing")
+      headFields.push({k:"secType",label:"Fence construction type",type:"select",
+        opts:[["slatted","Slatted"],["feather","Feather-edge / closeboard"],["panel","Panel"],["composite","Composite"],["picket","Picket"],["postrail","Post & rail"],["gate","Gate"],["customfence","Custom fence"]]});
+    if (presetDraft.service==="decking") presetDraft.secType="deck";
+    renderFields($("#pHead"), headFields, presetDraft, (k)=>{ if(k==="service"||k==="secType") draw(); }, "g3");
+    // defaults form: reuse the section field definitions for the service
+    const defs = presetDefaultFields(presetDraft.service, presetDraft.secType);
+    renderFields($("#pDefaults"), defs, presetDraft.defaults, null, "g3");
+    $("#pWording").oninput=e=>presetDraft.wording=e.target.value;
+    $("#pSave").onclick=()=>{
+      if(!String(presetDraft.name).trim()){ toast("⚠ Preset needs a name"); return; }
+      const existing=state.presets.find(x=>x.id===presetDraft.id);
+      if (existing) Object.assign(existing, presetDraft); else state.presets.push(presetDraft);
+      saveState(); card.style.display="none"; renderPresets(); toast("✓ Preset saved");
+    };
+    $("#pCancel").onclick=()=>{ card.style.display="none"; };
+  }
+  draw();
+  card.scrollIntoView({behavior:"smooth"});
+}
+/** Field set used for preset defaults — a practical subset of the section fields */
+function presetDefaultFields(service, secType){
+  if (service==="fencing") return fenceFieldsFor(secType||"slatted", true);
+  if (service==="decking") return deckFields(true);
+  if (service==="pressure") return PW_FIELDS;
+  if (service==="garden") return GARDEN_FIELDS;
+  if (service==="gutter") return GUTTER_FIELDS;
+  if (service==="flatpack") return [
+    {k:"itemKey",label:"Item",type:"select",opts:Object.entries(FLATPACK_ITEMS).map(([k,v])=>[k,v.label])},
+    {k:"qty",label:"Quantity",type:"num",min:1},
+    {k:"workers",label:"Workers",type:"num",min:1}];
+  return [{k:"note",label:"Note",type:"text"}];
+}
+
+/* ============================================================
+   15. SAVED ESTIMATES LIST
+   ============================================================ */
+function estTableHTML(rows){
+  return `<table><thead><tr><th>Number</th><th>Customer</th><th>Service</th><th>Date</th>
+    <th class="num">£ ex VAT</th><th class="num">£ inc VAT</th><th>Status</th><th></th></tr></thead><tbody>`+
+    rows.map(e=>{
+      const c=e.cached||{};
+      return `<tr data-id="${e.id}">
+      <td class="nowrap">${esc(e.number)}</td>
+      <td>${esc(e.customer?.name||"—")}<div class="muted small">${esc(e.title||"")}</div></td>
+      <td class="small">${esc(SERVICE_LABELS[e.service]||e.service)}</td>
+      <td class="small nowrap">${ukDate(e.date)}</td>
+      <td class="num">${money(pnum(c.priceEx))}</td><td class="num">${money(pnum(c.priceInc))}</td>
+      <td><span class="pill ${esc(e.status||"draft")}">${esc(e.status||"draft")}</span></td>
+      <td class="nowrap"><button class="btn small primary" data-act="open">Open</button>
+        <button class="btn small" data-act="dup">⧉</button>
+        <button class="btn small danger" data-act="del">✕</button></td></tr>`;}).join("")+`</tbody></table>`;
+}
+function bindEstTable(host){
+  host.querySelectorAll("button[data-act]").forEach(b=>{
+    b.onclick=()=>{
+      const id=b.closest("tr").dataset.id;
+      const e=state.estimates.find(x=>x.id===id); if(!e) return;
+      if (b.dataset.act==="open") openEstimate(e);
+      else if (b.dataset.act==="dup") duplicateEstimate(e);
+      else if (b.dataset.act==="del") confirmDlg("Delete estimate",
+        `Delete estimate ${e.number} for ${e.customer?.name||"unknown customer"}? This cannot be undone.`,()=>{
+          state.estimates=state.estimates.filter(x=>x.id!==id); saveState();
+          renderSavedList(); renderDashboard(); toast("Estimate deleted");
+        },"Delete");
+    };
+  });
+}
+function renderSavedList(){
+  const svc=$("#savedFilterService");
+  if (!svc.options.length)
+    svc.innerHTML=`<option value="">All services</option>`+Object.entries(SERVICE_LABELS).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("");
+  const q=($("#savedSearch").value||"").toLowerCase();
+  const fSvc=svc.value, fSt=$("#savedFilterStatus").value;
+  const from=$("#savedFilterFrom").value, to=$("#savedFilterTo").value;
+  const rows=[...state.estimates]
+    .filter(e=> (!fSvc||e.service===fSvc) && (!fSt||e.status===fSt)
+      && (!from || (e.date||"")>=from) && (!to || (e.date||"")<=to)
+      && (!q || (e.number+" "+(e.customer?.name||"")+" "+(e.title||"")+" "+(e.jobLocation||"")).toLowerCase().includes(q)))
+    .sort((a,b)=>(b.date||"").localeCompare(a.date||"") || (b.savedAt||"").localeCompare(a.savedAt||""));
+  $("#savedList").innerHTML = rows.length? estTableHTML(rows) : `<p class="muted" style="padding:.7rem">No estimates match your filters.</p>`;
+  bindEstTable($("#savedList"));
+}
+
+/* ============================================================
+   16. ESTIMATE MODEL
+   ============================================================ */
+let currentEst=null;   // estimate being edited
+let currentCalc=null;  // latest calculation result
+
+function nextEstNumber(){
+  state.seq = pnum(state.seq,0)+1;
+  const yr = new Date().getFullYear();
+  return `EST-${yr}-${String(state.seq).padStart(3,"0")}`;
+}
+function blankEstimate(service){
+  const s=state.settings;
+  return {
+    id:uid(), number:nextEstNumber(), status:"draft", savedAt:null,
+    service, title:"", date:todayISO(), startDate:"",
+    customer:{name:"",address:"",email:"",phone:""}, jobLocation:"",
+    validityDays:pnum(s.validityDays,30), depositPct:pnum(s.depositPct,25),
+    notesCustomer:"", notesInternal:"",
+    workers:pnum(s.defaultWorkers,2),
+    travelMiles:0, travelHours:0,
+    wasteCharge:pnum(s.wasteChargeDefault,0), equipCharge:pnum(s.equipChargeDefault,0),
+    otherCosts:0, otherLabel:"",
+    access:"normal", ground:"normal",
+    manualAdj:0, manualAdjNote:"",
+    contingencyPct:pnum(s.contingencyPct,7.5),
+    sections:[],           // fencing / decking construction sections
+    pw:{surface:"block",areaM2:0,dirt:"normal",moss:false,algae:false,weeds:false,oilStains:0,
+        chem:false,resand:false,seal:false,furniture:false,waterAccess:true,drainage:true,sludge:false,
+        sandCoverage:8,sandBagPrice:5.80,chemPriceM2:0.2,sealPriceM2:2.1},
+    garden:{size:"medium",areaM2:0,condition:"regular",slope:false,obstacles:0,edgingM:0,strimming:false,
+        collect:true,hedgeM:0,hedgeHigh:false,shrubHrs:0,weedHrs:0,oneOff:true,machineryCost:0},
+    gutter:{propertyType:"semi",storeys:2,gutterM:0,elevations:"all",conservatory:false,extension:false,
+        garage:false,method:"vac",heavyBlock:false,plants:0,downpipes:0,dismantle:0,photos:true,
+        repairs:0,repairsCost:0,fascia:false,soffit:false,extWash:false,extWashM:0},
+    fpItems:[],            // flat-pack items
+    customMats:[], customLabour:[], subcontract:0, fixedAdd:0, pctAdd:0,
+    manualLines:[],        // fully manual line items
+    override:null,         // manual selling price override (ex VAT)
+    quote:{scope:"",inclusions:"",exclusions:"",responsibilities:"",waste:"",accessReq:"",
+           paymentTerms:s.paymentTerms, additionalTerms:s.unforeseenClause}
+  };
+}
+function newEstimate(service, presetObj){
+  const e=blankEstimate(service);
+  if (presetObj){
+    e.title = presetObj.name;
+    if (presetObj.wording) e.quote.scope = presetObj.wording;
+    const d = presetObj.defaults||{};
+    if (service==="fencing") e.sections.push(newFenceSection(presetObj.secType||"slatted", d));
+    else if (service==="decking") e.sections.push(newDeckSection(d));
+    else if (service==="pressure") Object.assign(e.pw, d);
+    else if (service==="garden") Object.assign(e.garden, d);
+    else if (service==="gutter") Object.assign(e.gutter, d);
+    else if (service==="flatpack" && d.itemKey) e.fpItems.push(newFpItem(d.itemKey, d));
+    if (d.workers) e.workers=pnum(d.workers,e.workers);
+  } else {
+    if (service==="fencing") e.sections.push(newFenceSection("slatted"));
+    if (service==="decking") e.sections.push(newDeckSection());
+    if (service==="flatpack") e.fpItems.push(newFpItem("wardrobe_small"));
+  }
+  currentEst=e;
+  renderEstimateEditor();
+  showScreen("estimate");
+}
+function openEstimate(e){
+  currentEst = JSON.parse(JSON.stringify(e)); // edit a copy; committed on save
+  renderEstimateEditor();
+  showScreen("estimate");
+}
+function duplicateEstimate(e){
+  const c=JSON.parse(JSON.stringify(e));
+  c.id=uid(); c.number=nextEstNumber(); c.status="draft"; c.savedAt=null; c.date=todayISO();
+  currentEst=c; renderEstimateEditor(); showScreen("estimate");
+  toast("Duplicated — review and save");
+}
+function saveCurrentEstimate(){
+  if (!currentEst) return;
+  const e=currentEst;
+  const errs=[];
+  if (!String(e.number).trim()) errs.push("Estimate number is required.");
+  const dup = state.estimates.find(x=>x.number===e.number && x.id!==e.id);
+  if (dup) errs.push(`Estimate number ${e.number} is already used — change it before saving.`);
+  if (!String(e.customer.name).trim()) errs.push("Customer name is required.");
+  if (errs.length){ openModal("Cannot save yet", `<ul>${errs.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`,[{label:"OK"}]); return; }
+  e.savedAt=new Date().toISOString();
+  const calc=calcEstimate(e);
+  e.cached={priceEx:calc.priceEx, priceInc:calc.priceInc};
+  const idx=state.estimates.findIndex(x=>x.id===e.id);
+  if (idx>=0) state.estimates[idx]=JSON.parse(JSON.stringify(e));
+  else state.estimates.push(JSON.parse(JSON.stringify(e)));
+  saveState();
+  toast("✓ Estimate "+e.number+" saved");
+  renderDashboard();
+}
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   17. FENCING — SECTION DEFINITIONS
+   ============================================================ */
+const FENCE_TYPES = [
+ ["slatted","Slatted fencing (horizontal / vertical / double-sided)"],
+ ["feather","Feather-edge / closeboard (individual boards)"],
+ ["panel","Fence panels (lap / closeboard / decorative / trellis-top / composite)"],
+ ["composite","Composite board / bay system"],
+ ["picket","Picket fencing"],
+ ["postrail","Post-and-rail fencing"],
+ ["customfence","Custom fencing (manual quantities)"],
+ ["gate","Gate"]
+];
+const HEIGHT_OPTS=[["3","3 ft (0.91 m)"],["4","4 ft (1.22 m)"],["5","5 ft (1.52 m)"],["6","6 ft (1.83 m)"],["7","7 ft (2.13 m)"],["custom","Custom height"]];
+const GROUND_OPTS=[["normal","Normal soil"],["hard","Hard / stony ground"],["concrete","Existing concrete"],["roots","Roots"]];
+const ACCESS_OPTS=[["normal","Normal access"],["restricted","Restricted access"],["very","Very restricted access"]];
+
+function heightM(sec){
+  if (sec.heightFt==="custom") return pnum(sec.customHeightM, 1.8);
+  return ftToM(pnum(sec.heightFt,6));
+}
+
+/** Field definitions for a fence section of the given type.
+    forPreset=true omits job-specific inputs (length, site conditions). */
+function fenceFieldsFor(type, forPreset){
+  const F=[];
+  const job = !forPreset;
+  if (job) F.push({k:"name",label:"Section name",type:"text",hint:"e.g. Rear boundary"});
+  if (type!=="gate"){
+    if (job) F.push({k:"lengthM",label:"Total length (m)",type:"num",min:0,step:.1});
+    F.push({k:"heightFt",label:"Fence height",type:"select",opts:HEIGHT_OPTS});
+    F.push({k:"customHeightM",label:"Custom height (m)",type:"num",min:0,step:.01,showIf:o=>o.heightFt==="custom"});
+  }
+  /* ---- type-specific ---- */
+  if (type==="slatted"){
+    F.push(
+      {k:"orientation",label:"Orientation",type:"select",opts:[["horizontal","Horizontal"],["vertical","Vertical"]]},
+      {k:"doubleSided",label:"Alternating double-sided (hit & miss)",type:"check"},
+      {k:"slatMaterial",label:"Slat material",type:"select",opts:[["treated","Treated timber"],["cedar","Cedar"],["composite","Composite"]]},
+      {k:"slatW",label:"Slat width (mm)",type:"num",min:1},
+      {k:"slatT",label:"Slat thickness (mm)",type:"num",min:1},
+      {k:"slatLen",label:"Slat length (m)",type:"num",min:0.1,step:.01},
+      {k:"slatPrice",label:"Slat price £ each (ex VAT)",type:"num",min:0},
+      {k:"gap",label:"Gap between slats (mm)",type:"num",min:0},
+      {k:"railRows",label:"Supporting rails (rows)",type:"num",min:0,hint:"0 = slats fixed direct to posts (typical horizontal)"},
+      {k:"railSize",label:"Supporting rail size",type:"text"},
+      {k:"framingPrice",label:"Framing timber allowance £",type:"num",min:0},
+      {k:"hiddenFix",label:"Hidden fixings (instead of visible screws)",type:"check"}
+    );
+  }
+  if (type==="feather"){
+    F.push(
+      {k:"featherStyle",label:"Style",type:"select",opts:[["feather","Feather-edge"],["closeboard","Closeboard"]]},
+      {k:"boardW",label:"Board width (mm)",type:"num",min:1},
+      {k:"boardT",label:"Board thickness (mm)",type:"num",min:1},
+      {k:"boardPrice",label:"Board price £ each (ex VAT)",type:"num",min:0},
+      {k:"overlap",label:"Board overlap (mm)",type:"num",min:0,hint:"Visible width = board width − overlap"},
+      {k:"railRows",label:"Horizontal rails (rows)",type:"num",min:1},
+      {k:"railLen",label:"Rail length (m)",type:"num",min:.1},
+      {k:"railPrice",label:"Rail price £ each",type:"num",min:0},
+      {k:"counterRail",label:"Counter rail required",type:"check"},
+      {k:"kickboard",label:"Kickboard required",type:"check"},
+      {k:"fixType",label:"Nails or screws",type:"select",opts:[["nails","Nails"],["screws","Screws"]]}
+    );
+  }
+  if (type==="panel"){
+    F.push(
+      {k:"panelType",label:"Panel type",type:"select",opts:[["lap","Lap panel"],["closeboard","Closeboard panel"],["decorative","Decorative panel"],["trellistop","Trellis-top panel"],["compositepanel","Composite panel"],["custompanel","Custom panel"]]},
+      {k:"panelW",label:"Panel width (m)",type:"num",min:.1,step:.01},
+      {k:"panelPrice",label:"Panel price £ each (ex VAT)",type:"num",min:0},
+      {k:"clips",label:"Panel clips",type:"check"},
+      {k:"stepped",label:"Panels stepped on sloping ground",type:"check"},
+      {k:"cutPanelCost",label:"Cut / custom final panel extra £",type:"num",min:0,hint:"Used if the run doesn't divide evenly"}
+    );
+  }
+  if (type==="composite"){
+    F.push(
+      {k:"systemName",label:"Composite system name",type:"text"},
+      {k:"priceBasis",label:"Priced by",type:"select",opts:[["board","Individual board"],["panel","Complete panel"],["kit","Complete bay kit"],["m2","Square metre"],["pack","Manufacturer pack"]]},
+      {k:"bayW",label:"Bay width (m)",type:"num",min:.1,step:.01},
+      {k:"boardsPerBay",label:"Boards per bay",type:"num",min:1,showIf:o=>o.priceBasis==="board"},
+      {k:"boardPrice",label:"Board price £ each",type:"num",min:0,showIf:o=>o.priceBasis==="board"},
+      {k:"panelPrice",label:"Panel price £ each",type:"num",min:0,showIf:o=>o.priceBasis==="panel"},
+      {k:"kitPrice",label:"Bay kit price £",type:"num",min:0,showIf:o=>o.priceBasis==="kit"},
+      {k:"m2Price",label:"Price £ / m²",type:"num",min:0,showIf:o=>o.priceBasis==="m2"},
+      {k:"packPrice",label:"Pack price £",type:"num",min:0,showIf:o=>o.priceBasis==="pack"},
+      {k:"packCoverM",label:"Metres of fence per pack",type:"num",min:.1,showIf:o=>o.priceBasis==="pack"},
+      {k:"starterRails",label:"Starter rails £/bay",type:"num",min:0},
+      {k:"finishRails",label:"Finishing rails £/bay",type:"num",min:0},
+      {k:"infillPrice",label:"Infill pieces £/bay",type:"num",min:0},
+      {k:"fixKitPrice",label:"Manufacturer fixing kit £/bay",type:"num",min:0},
+      {k:"postCaps",label:"Post caps",type:"check"},
+      {k:"capPrice",label:"Post cap price £ each",type:"num",min:0,showIf:o=>o.postCaps},
+      {k:"cornerPosts",label:"Corner posts (extra)",type:"num",min:0},
+      {k:"endPosts",label:"End posts (extra)",type:"num",min:0}
+    );
+  }
+  if (type==="picket"){
+    F.push(
+      {k:"paleW",label:"Pale width (mm)",type:"num",min:1},
+      {k:"palePrice",label:"Pale price £ each",type:"num",min:0},
+      {k:"gap",label:"Gap between pales (mm)",type:"num",min:0},
+      {k:"railRows",label:"Rails (rows)",type:"num",min:1},
+      {k:"railLen",label:"Rail length (m)",type:"num",min:.1},
+      {k:"railPrice",label:"Rail price £ each",type:"num",min:0}
+    );
+  }
+  if (type==="postrail"){
+    F.push(
+      {k:"railRows",label:"Rails (rows)",type:"num",min:1},
+      {k:"railLen",label:"Rail length (m)",type:"num",min:.1},
+      {k:"railPrice",label:"Rail price £ each",type:"num",min:0}
+    );
+  }
+  if (type==="customfence"){
+    F.push(
+      {k:"matCost",label:"Materials cost £ (ex VAT)",type:"num",min:0},
+      {k:"labourHrs",label:"Labour hours (total man-hours)",type:"num",min:0,step:.25},
+      {k:"desc",label:"Description",type:"textarea"}
+    );
+  }
+  if (type==="gate"){
+    F.push(
+      {k:"gateStyle",label:"Gate style",type:"select",opts:[["hslat","Horizontal timber slat"],["vslat","Vertical timber slat"],["feather","Feather-edge"],["panel","Panel-style"],["composite","Composite"],["picket","Picket"],["ready","Ready-made"],["customgate","Custom"]]},
+      {k:"gateDouble",label:"Double gate (pair)",type:"check"},
+      {k:"gateQty",label:"Number of gates",type:"num",min:1},
+      {k:"gateW",label:"Gate width (m)",type:"num",min:.1,step:.01},
+      {k:"gateH",label:"Gate height (m)",type:"num",min:.1,step:.01},
+      {k:"madeOnSite",label:"Made on site (not purchased)",type:"check"},
+      {k:"gatePrice",label:"Gate purchase price £",type:"num",min:0,showIf:o=>!o.madeOnSite},
+      {k:"frameCost",label:"Frame timber £/gate",type:"num",min:0,showIf:o=>o.madeOnSite},
+      {k:"cladCost",label:"Cladding material £/gate",type:"num",min:0,showIf:o=>o.madeOnSite},
+      {k:"bracing",label:"Bracing included",type:"check",showIf:o=>o.madeOnSite},
+      {k:"gatePosts",label:"New gate posts needed",type:"num",min:0},
+      {k:"gatePostPrice",label:"Gate post price £ each",type:"num",min:0},
+      {k:"postDims",label:"Post dimensions",type:"text"},
+      {k:"hinges",label:"Hinges £/gate",type:"num",min:0},
+      {k:"latch",label:"Latch £",type:"num",min:0},
+      {k:"lock",label:"Lock £",type:"num",min:0},
+      {k:"dropBolts",label:"Drop bolts £",type:"num",min:0},
+      {k:"gateCapping",label:"Capping",type:"check"},
+      {k:"clearance",label:"Ground clearance (mm)",type:"num",min:0}
+    );
+  }
+  /* ---- posts & extras (not for gates) ---- */
+  if (type!=="gate" && type!=="customfence"){
+    F.push(
+      {k:"mixMaterial",label:"Material mix",type:"select",opts:[["timber","Timber"],["composite","Composite"],["mixed","Mixed"]],showIf:()=>type!=="composite"},
+      {k:"postType",label:"Post type",type:"select",opts:[["timber","Timber"],["concrete","Concrete"],["aluminium","Aluminium"],["compositepost","Composite"]]},
+      {k:"postDims",label:"Post dimensions",type:"text"},
+      {k:"postSpacing",label:"Post spacing (m)",type:"num",min:.3,step:.01,showIf:o=>type!=="panel"&&type!=="composite"},
+      {k:"postPrice",label:"Post price £ each (ex VAT)",type:"num",min:0},
+      {k:"postcretePerPost",label:"Postcrete bags per post",type:"num",min:0,step:.5},
+      {k:"ends",label:"Number of ends",type:"num",min:0},
+      {k:"corners",label:"Number of corners",type:"num",min:0},
+      {k:"heightChanges",label:"Changes in height",type:"num",min:0},
+      {k:"steps",label:"Stepped sections",type:"num",min:0},
+      {k:"cappingReq",label:"Capping required",type:"check"},
+      {k:"cappingPrice",label:"Capping £/length (3.6 m)",type:"num",min:0,showIf:o=>o.cappingReq},
+      {k:"gravelBoards",label:"Gravel boards required",type:"check"},
+      {k:"gravelType",label:"Gravel board type",type:"select",opts:[["timber","Timber"],["concrete","Concrete"]],showIf:o=>o.gravelBoards},
+      {k:"gravelPrice",label:"Gravel board £ each",type:"num",min:0,showIf:o=>o.gravelBoards},
+      {k:"trellisReq",label:"Trellis topper required",type:"check"},
+      {k:"trellisPrice",label:"Trellis £ each (1.83 m)",type:"num",min:0,showIf:o=>o.trellisReq},
+      {k:"treatReq",label:"Timber treatment required",type:"check"},
+      {k:"doubleFinish",label:"Double-sided finish (both faces dressed)",type:"check",showIf:()=>type==="slatted"||type==="customfence"}
+    );
+  }
+  /* ---- job-site conditions ---- */
+  if (job && type!=="gate"){
+    F.push(
+      {k:"removeFenceM",label:"Existing fence removal (m)",type:"num",min:0},
+      {k:"removePosts",label:"Existing post removal (posts)",type:"num",min:0},
+      {k:"ground",label:"Ground condition",type:"select",opts:GROUND_OPTS},
+      {k:"slope",label:"Sloped ground",type:"check"},
+      {k:"access",label:"Access difficulty",type:"select",opts:ACCESS_OPTS},
+      {k:"carryM",label:"Material carry distance (m)",type:"num",min:0,hint:"Over ~25 m adds a labour multiplier"},
+      {k:"plants",label:"Working around plants / buildings",type:"check"}
+    );
+  }
+  if (job && type==="gate"){
+    F.push(
+      {k:"ground",label:"Ground condition",type:"select",opts:GROUND_OPTS},
+      {k:"access",label:"Access difficulty",type:"select",opts:ACCESS_OPTS}
+    );
+  }
+  return F;
+}
+
+/** Create a new fence section with sensible defaults, merged with preset defaults d. */
+function newFenceSection(type, d){
+  const base={
+    id:uid(), stype:type||"slatted", name:"", lengthM:0, heightFt:"6", customHeightM:1.8,
+    mixMaterial:"timber", postType:"timber", postDims:"100×100mm", postSpacing:1.8,
+    postPrice:matPrice("timber fence post 100×100mm 2.4",13.5), postcretePerPost:2,
+    ends:2, corners:0, heightChanges:0, steps:0,
+    cappingReq:false, cappingPrice:matPrice("capping rail",7.4),
+    gravelBoards:false, gravelType:"timber", gravelPrice:matPrice("gravel board timber",8.8),
+    trellisReq:false, trellisPrice:matPrice("trellis panel 1.83×0.3",14),
+    treatReq:false, doubleFinish:false,
+    removeFenceM:0, removePosts:0, ground:"normal", slope:false, access:"normal", carryM:0, plants:false
+  };
+  const typeDefaults={
+    slatted:{orientation:"horizontal", doubleSided:false, slatMaterial:"treated", slatW:120, slatT:21,
+      slatLen:3.6, slatPrice:matPrice("treated slat",7.2), gap:10, railRows:0, railSize:"47×50mm",
+      framingPrice:0, hiddenFix:false},
+    feather:{featherStyle:"feather", boardW:125, boardT:11, boardPrice:matPrice("feather-edge board 125×11mm 1.65",2.2),
+      overlap:32, railRows:3, railLen:3.6, railPrice:matPrice("cant rail",8.9), counterRail:false,
+      kickboard:false, fixType:"nails", postSpacing:2.4},
+    panel:{panelType:"lap", panelW:1.83, panelPrice:matPrice("lap panel",32), clips:true, stepped:false, cutPanelCost:25},
+    composite:{systemName:"", priceBasis:"kit", bayW:1.83, boardsPerBay:11, boardPrice:matPrice("composite fence board",17.5),
+      panelPrice:0, kitPrice:matPackPrice("composite fence panel kit",175), m2Price:0, packPrice:0, packCoverM:1.83,
+      starterRails:0, finishRails:0, infillPrice:0, fixKitPrice:0, postCaps:true, capPrice:matPrice("composite post cap",6.5),
+      cornerPosts:0, endPosts:0, postType:"aluminium", postPrice:matPrice("aluminium fence post",42)},
+    picket:{paleW:70, palePrice:matPrice("picket pale",1.6), gap:50, railRows:2, railLen:3.6,
+      railPrice:matPrice("rail 47×100",11.8), heightFt:"3"},
+    postrail:{railRows:2, railLen:3.6, railPrice:matPrice("rail 47×100",11.8), heightFt:"4"},
+    customfence:{matCost:0, labourHrs:0, desc:""},
+    gate:{gateStyle:"hslat", gateDouble:false, gateQty:1, gateW:0.9, gateH:1.83, madeOnSite:true,
+      gatePrice:matPrice("side gate",95), frameCost:35, cladCost:45, bracing:true,
+      gatePosts:2, gatePostPrice:matPrice("timber fence post 100×100mm 2.4",13.5), postDims:"100×100mm",
+      hinges:matPrice("gate hinge",12), latch:matPrice("gate latch",9.5), lock:0, dropBolts:0,
+      gateCapping:false, clearance:50, ground:"normal", access:"normal", postcretePerPost:2}
+  };
+  Object.assign(base, typeDefaults[type]||{});
+  if (d) Object.assign(base, JSON.parse(JSON.stringify(d)));
+  base.stype=type||"slatted";
+  return base;
+}
+
+/* ============================================================
+   18. FENCING — CALCULATIONS
+   Returns {items:[{desc,qty,unit,unitCost,cost,kind}], hours, warnings:[], meters, notes:[]}
+   kind: "material" | "labour-info"; labour returned via hours.
+   ============================================================ */
+function fenceMultiplier(sec){
+  const lb=state.labour;
+  const g={normal:lb.m_groundNormal, hard:lb.m_groundHard, concrete:lb.m_groundConcrete, roots:lb.m_groundRoots}[sec.ground]||1;
+  const a={normal:1, restricted:lb.m_accessRestricted, very:lb.m_accessVeryRestricted}[sec.access]||1;
+  let m=g*a;
+  if (sec.slope) m*=lb.m_slope||1;
+  if (pnum(sec.carryM)>25) m*=lb.m_longCarry||1;
+  if (sec.plants) m*=lb.m_aroundPlants||1;
+  return m;
+}
+function it(desc,qty,unit,unitCost){
+  qty=pnum(qty); unitCost=pnum(unitCost);
+  return {desc,qty,unit,unitCost,cost:qty*unitCost,kind:"material"};
+}
+
+function calcFenceSection(sec){
+  const lb=state.labour, W=[], N=[], items=[];
+  let mins=0;
+  const L=pnum(sec.lengthM), H=heightM(sec);
+  const mult=fenceMultiplier(sec);
+  const label=sec.name?`${sec.name}: `:"";
+
+  if (sec.stype==="gate") return calcGateSection(sec);
+
+  if (sec.stype==="customfence"){
+    if (pnum(sec.matCost)>0) items.push(it(label+"Custom fence materials",1,"lot",sec.matCost));
+    else W.push("Custom fence section has no material cost entered.");
+    if (pnum(sec.labourHrs)<=0) W.push("Custom fence section has no labour hours entered.");
+    return {items, hours:pnum(sec.labourHrs), warnings:W, meters:L, notes:N};
+  }
+
+  if (L<=0){ W.push(`Fence section ${sec.name||sec.stype}: length is zero — quantities are incomplete.`); }
+  if (H<=0){ W.push(`Fence section ${sec.name||sec.stype}: height is zero.`); }
+
+  /* ---- Removal ---- */
+  if (pnum(sec.removeFenceM)>0) mins += sec.removeFenceM*lb.f_removeFencePerM*mult;
+  if (pnum(sec.removePosts)>0)  mins += sec.removePosts*lb.f_removePostEach*mult;
+
+  /* ---- Posts (not panel/composite which have their own logic) ---- */
+  let posts=0;
+  const postMin = sec.postType==="concrete"? lb.f_concretePost : lb.f_timberPost;
+
+  /* ---- Type specific ---- */
+  if (sec.stype==="slatted"){
+    const spacing=Math.max(0.3,pnum(sec.postSpacing,1.8));
+    posts = L>0? Math.ceil(L/spacing)+1+pnum(sec.corners) : 0;
+    const slatW=pnum(sec.slatW,120), gap=pnum(sec.gap,10), slatLen=Math.max(0.1,pnum(sec.slatLen,3.6));
+    const pitch=slatW+gap;
+    if (pitch<=0){ W.push("Slat width plus gap must be greater than zero."); }
+    if (sec.orientation==="vertical"){
+      // number of slats across the run
+      const slats = pitch>0? Math.ceil(L*1000/pitch)*(sec.doubleSided?2:1) : 0;
+      const perBoard = Math.max(1, Math.floor(slatLen/Math.max(0.1,H)));
+      const boards = Math.ceil(slats/perBoard);
+      if (boards>0) items.push(it(label+`Vertical slats (${slats} slats @ ${slatW}mm)`,boards,"board",sec.slatPrice));
+      const railRows=Math.max(1,pnum(sec.railRows,H>1.2?3:2));
+      const railLM=railRows*L*(1);
+      const rails=Math.ceil(railLM/3.6);
+      if (rails>0) items.push(it(label+`Supporting rails (${railRows} rows)`,rails,"length",matPrice("rail 47×100",11.8)));
+      mins += L*lb.f_slatVPerM*(sec.doubleSided?1.8:1)*mult + rails*lb.f_railEach*mult;
+      const screws=slats*railRows*2;
+      items.push(it(label+"Screws / fixings",Math.max(1,Math.ceil(screws/200)),"box",matPackPrice("decking screws",11.5)));
+      N.push(`${slats} vertical slats (${perBoard} per ${slatLen} m board → ${boards} boards), ${rails} rails.`);
+    } else {
+      // horizontal: rows down the face
+      const rows = pitch>0? Math.ceil(H*1000/pitch) : 0;
+      const sides = sec.doubleSided?2:1;
+      const totalRows=rows*sides;
+      const slatsPerRow = L>0? Math.ceil(L/slatLen) : 0;
+      const boards=totalRows*slatsPerRow;
+      if (boards>0) items.push(it(label+`Horizontal slats (${totalRows} rows × ${slatsPerRow}/row)`,boards,"board",sec.slatPrice));
+      if (sec.doubleSided) N.push(`Alternating double-sided: ${rows} rows per side at ${pitch} mm pitch (offset), ${totalRows} rows total.`);
+      else N.push(`${rows} slat rows: height ${(H*1000).toFixed(0)} mm ÷ (${slatW} mm slat + ${gap} mm gap).`);
+      const railRows=pnum(sec.railRows,0);
+      if (railRows>0){
+        const rails=Math.ceil(railRows*L/3.6);
+        items.push(it(label+`Supporting rails (${railRows} rows)`,rails,"length",matPrice("rail 47×100",11.8)));
+        mins += rails*lb.f_railEach*mult;
+      }
+      mins += L*lb.f_slatHPerM*sides*mult;
+      const fixPoints=totalRows*(posts||1)*2;
+      items.push(it(label+"Screws / fixings",Math.max(1,Math.ceil(fixPoints/200)),"box",matPackPrice("decking screws",11.5)));
+      // check the slat length divides sensibly
+      if (L>0 && slatLen>0 && (L%slatLen)>0.02 && (L%slatLen)<slatLen*0.25)
+        N.push(`Slat offcut per row ≈ ${(slatLen-(L%slatLen)).toFixed(2)} m — offcuts may be reusable across rows.`);
+    }
+    if (pnum(sec.framingPrice)>0) items.push(it(label+"Framing timber",1,"lot",sec.framingPrice));
+  }
+
+  if (sec.stype==="feather"){
+    const spacing=Math.max(0.3,pnum(sec.postSpacing,2.4));
+    posts = L>0? Math.ceil(L/spacing)+1+pnum(sec.corners) : 0;
+    const bw=pnum(sec.boardW,125), ol=pnum(sec.overlap,32);
+    const visible=bw-ol;
+    if (visible<=0){ W.push("Feather-edge overlap is greater than or equal to the board width — check overlap."); }
+    const boards = (visible>0 && L>0)? Math.ceil(L*1000/visible)+1 : 0;
+    if (boards>0) items.push(it(label+`Feather-edge boards (visible width ${visible} mm)`,boards,"board",sec.boardPrice));
+    N.push(`${boards} boards: ${(L*1000).toFixed(0)} mm ÷ ${visible} mm visible width (+1 starter).`);
+    const railRows=Math.max(1,pnum(sec.railRows,3));
+    const railLen=Math.max(0.1,pnum(sec.railLen,3.6));
+    const railLM=railRows*L;
+    const rails=Math.ceil(railLM/railLen);
+    if (rails>0) items.push(it(label+`Arris / cant rails (${railRows} rows, ${railLM.toFixed(1)} lin m)`,rails,"length",sec.railPrice));
+    if (sec.counterRail){ const cr=Math.ceil(L/3.6); items.push(it(label+"Counter rail",cr,"length",matPrice("counter rail",6.2))); mins+=L*2*mult; }
+    if (sec.kickboard){ const kb=Math.ceil(L/3.6); items.push(it(label+"Kickboard",kb,"length",matPrice("gravel board timber",8.8))); mins+=kb*lb.f_gravelBoard*mult; }
+    if (sec.fixType==="screws")
+      items.push(it(label+"Screws",Math.max(1,Math.ceil(boards*4/200)),"box",matPackPrice("decking screws",11.5)));
+    else
+      items.push(it(label+"Galvanised nails",Math.max(1,Math.ceil(boards*4/180)),"kg bag",matPackPrice("galvanised nails",6.4)));
+    mins += boards*lb.f_featherBoard*mult + rails*lb.f_railEach*mult;
+  }
+
+  if (sec.stype==="panel"){
+    const pw=Math.max(0.1,pnum(sec.panelW,1.83));
+    const postW=0.1; // slot post face width
+    const bayW=pw+postW;
+    const fullPanels = L>0? Math.floor((L-postW)/bayW+1e-9) : 0;
+    const usedLen = fullPanels*bayW+postW;
+    const remainder = Math.max(0, L-usedLen);
+    let panels=fullPanels, cutPanel=false;
+    if (remainder>0.15 && L>0){
+      cutPanel=true; panels+=1;
+      W.push(`Panel run: ${remainder.toFixed(2)} m left over — the final panel will need cutting down (allowance added).`);
+    } else if (L>0 && remainder>0.02){
+      N.push(`Remaining width ${remainder.toFixed(2)} m absorbed in post spacing.`);
+    }
+    posts = panels>0? panels+1+pnum(sec.corners) : 0;
+    if (panels>0) items.push(it(label+`${sec.panelType==="lap"?"Lap":sec.panelType==="closeboard"?"Closeboard":sec.panelType==="decorative"?"Decorative":sec.panelType==="trellistop"?"Trellis-top":sec.panelType==="compositepanel"?"Composite":"Custom"} panels (${pw} m wide)`,panels,"panel",sec.panelPrice));
+    if (cutPanel && pnum(sec.cutPanelCost)>0) items.push(it(label+"Cut / modify final panel",1,"each",sec.cutPanelCost));
+    N.push(`${fullPanels} full panels${cutPanel?" + 1 cut panel":""}; ${posts} posts.`);
+    if (sec.clips) items.push(it(label+"Panel clips",Math.max(1,Math.ceil(panels*4/10)),"pack",matPackPrice("panel clips",4.5)));
+    mins += panels*lb.f_panelEach*mult + (cutPanel? 25*mult : 0);
+    if (sec.stepped) mins += panels*8*mult;
+  }
+
+  if (sec.stype==="composite"){
+    const bayW=Math.max(0.1,pnum(sec.bayW,1.83));
+    const bays = L>0? Math.ceil(L/bayW) : 0;
+    posts = bays>0? bays+1+pnum(sec.cornerPosts)+pnum(sec.endPosts) : 0;
+    const basis=sec.priceBasis;
+    if (bays>0){
+      if (basis==="board"){
+        const boards=bays*Math.max(1,pnum(sec.boardsPerBay,11));
+        items.push(it(label+`Composite boards (${bays} bays × ${sec.boardsPerBay}/bay)`,boards,"board",sec.boardPrice));
+      } else if (basis==="panel"){ items.push(it(label+"Composite panels",bays,"panel",sec.panelPrice)); }
+      else if (basis==="kit"){ items.push(it(label+"Composite bay kits",bays,"kit",sec.kitPrice)); }
+      else if (basis==="m2"){ items.push(it(label+"Composite fencing",L*H,"m²",sec.m2Price)); }
+      else if (basis==="pack"){
+        const packs=Math.ceil(L/Math.max(0.1,pnum(sec.packCoverM,1.83)));
+        items.push(it(label+"Manufacturer packs",packs,"pack",sec.packPrice));
+      }
+      const perBay=[["starterRails","Starter rails"],["finishRails","Finishing rails"],["infillPrice","Infill pieces"],["fixKitPrice","Fixing kits"]];
+      perBay.forEach(([k,lab])=>{ if(pnum(sec[k])>0) items.push(it(label+lab,bays,"bay",sec[k])); });
+      if (sec.postCaps && pnum(sec.capPrice)>0) items.push(it(label+"Post caps",posts,"each",sec.capPrice));
+      N.push(`${bays} bays of ${bayW} m; ${posts} posts.`);
+    }
+    mins += bays*lb.f_compositeBayEach*mult;
+    if ((basis==="board"&&pnum(sec.boardPrice)<=0)||(basis==="panel"&&pnum(sec.panelPrice)<=0)||
+        (basis==="kit"&&pnum(sec.kitPrice)<=0)||(basis==="m2"&&pnum(sec.m2Price)<=0)||(basis==="pack"&&pnum(sec.packPrice)<=0))
+      W.push("Composite fencing: the selected pricing basis has no price entered.");
+  }
+
+  if (sec.stype==="picket"){
+    const spacing=Math.max(0.3,pnum(sec.postSpacing,1.8));
+    posts=L>0? Math.ceil(L/spacing)+1+pnum(sec.corners) : 0;
+    const pitch=pnum(sec.paleW,70)+pnum(sec.gap,50);
+    const pales = (pitch>0&&L>0)? Math.ceil(L*1000/pitch) : 0;
+    if (pales>0) items.push(it(label+"Picket pales",pales,"each",sec.palePrice));
+    const railRows=Math.max(1,pnum(sec.railRows,2));
+    const rails=Math.ceil(railRows*L/Math.max(0.1,pnum(sec.railLen,3.6)));
+    if (rails>0) items.push(it(label+`Rails (${railRows} rows)`,rails,"length",sec.railPrice));
+    items.push(it(label+"Screws / nails",Math.max(1,Math.ceil(pales*railRows*2/200)),"box",matPackPrice("decking screws",11.5)));
+    mins += L*lb.f_slatVPerM*0.7*mult + rails*lb.f_railEach*mult;
+    N.push(`${pales} pales at ${pitch} mm centres; ${rails} rails.`);
+  }
+
+  if (sec.stype==="postrail"){
+    const spacing=Math.max(0.3,pnum(sec.postSpacing,1.8));
+    posts=L>0? Math.ceil(L/spacing)+1+pnum(sec.corners) : 0;
+    const railRows=Math.max(1,pnum(sec.railRows,2));
+    const rails=Math.ceil(railRows*L/Math.max(0.1,pnum(sec.railLen,3.6)));
+    if (rails>0) items.push(it(label+`Rails (${railRows} rows)`,rails,"length",sec.railPrice));
+    mins += rails*lb.f_railEach*1.5*mult;
+    N.push(`${posts} posts, ${rails} rails.`);
+  }
+
+  /* ---- Posts, postcrete, gravel boards, capping, trellis, treatment ---- */
+  if (posts>0){
+    items.push(it(label+`${sec.postType==="concrete"?"Concrete":sec.postType==="aluminium"?"Aluminium":sec.postType==="compositepost"?"Composite":"Timber"} posts`,posts,"each",sec.postPrice));
+    const pcPer = pnum(sec.postcretePerPost, sec.postType==="concrete"?3:2);
+    if (pcPer>0) items.push(it(label+"Postcrete",Math.ceil(posts*pcPer),"bag",matPackPrice("postcrete",6.5)));
+    mins += posts*postMin*mult;
+    if (pnum(sec.postPrice)<=0) W.push(`${sec.name||"Fence section"}: post price is zero — check material prices.`);
+  }
+  if (sec.gravelBoards && L>0){
+    const gbLen = sec.gravelType==="concrete"?1.83:3.6;
+    const gb=Math.ceil(L/gbLen);
+    items.push(it(label+`Gravel boards (${sec.gravelType})`,gb,"each",sec.gravelPrice));
+    mins += gb*lb.f_gravelBoard*mult;
+  }
+  if (sec.cappingReq && L>0){
+    items.push(it(label+"Capping rail",Math.ceil(L/3.6),"length",sec.cappingPrice));
+    mins += L*lb.f_cappingPerM*mult;
+  }
+  if (sec.trellisReq && L>0){
+    const tr=Math.ceil(L/1.83);
+    items.push(it(label+"Trellis toppers",tr,"each",sec.trellisPrice));
+    mins += tr*lb.f_trellisEach*mult;
+  }
+  if (sec.treatReq && L>0){
+    const areaM2=L*H*((sec.doubleSided||sec.doubleFinish)?2:1);
+    const tins=Math.max(1,Math.ceil(areaM2/25));
+    items.push(it(label+"Timber treatment",tins,"5L",matPackPrice("timber treatment",22)));
+    mins += L*lb.f_treatPerM*mult;
+  }
+
+  /* ---- Complexity labour ---- */
+  mins += pnum(sec.heightChanges)*lb.f_heightChangeEach*mult;
+  mins += pnum(sec.corners)*lb.f_cornerEach*mult;
+  mins += pnum(sec.steps)*lb.f_stepEach*mult;
+  mins += L*lb.f_setOutPerM*mult;
+
+  return {items, hours:mins/60, warnings:W, meters:L, notes:N};
+}
+
+function calcGateSection(sec){
+  const lb=state.labour, W=[], N=[], items=[];
+  let mins=0;
+  const qty=Math.max(1,pnum(sec.gateQty,1));
+  const label=sec.name?`${sec.name}: `:"";
+  const mult=fenceMultiplier(sec);
+  if (sec.madeOnSite){
+    if (pnum(sec.frameCost)>0) items.push(it(label+"Gate frame timber",qty,"gate",sec.frameCost));
+    if (pnum(sec.cladCost)>0)  items.push(it(label+"Gate cladding",qty,"gate",sec.cladCost));
+    if (pnum(sec.frameCost)<=0 && pnum(sec.cladCost)<=0) W.push("Gate is made on site but has no frame or cladding cost.");
+    mins += qty*lb.f_gateBuild*(sec.gateDouble?1.7:1);
+  } else {
+    if (pnum(sec.gatePrice)>0) items.push(it(label+`${sec.gateDouble?"Double gate":"Gate"} (purchased)`,qty,"each",sec.gatePrice));
+    else W.push("Purchased gate has no purchase price entered.");
+  }
+  if (pnum(sec.gatePosts)>0){
+    items.push(it(label+"Gate posts",qty*pnum(sec.gatePosts),"each",sec.gatePostPrice));
+    items.push(it(label+"Postcrete",Math.ceil(qty*pnum(sec.gatePosts)*pnum(sec.postcretePerPost,2)),"bag",matPackPrice("postcrete",6.5)));
+    mins += qty*pnum(sec.gatePosts)*lb.f_timberPost*mult;
+  }
+  if (pnum(sec.hinges)>0) items.push(it(label+"Hinges",qty*(sec.gateDouble?2:1),"set",sec.hinges));
+  if (pnum(sec.latch)>0)  items.push(it(label+"Latch",qty,"each",sec.latch));
+  if (pnum(sec.lock)>0)   items.push(it(label+"Lock",qty,"each",sec.lock));
+  if (pnum(sec.dropBolts)>0) items.push(it(label+"Drop bolts",qty*(sec.gateDouble?2:1),"each",sec.dropBolts));
+  if (sec.gateCapping) items.push(it(label+"Gate capping",qty,"each",matPrice("capping rail",7.4)));
+  mins += qty*(sec.gateDouble? lb.f_gateDoubleInstall : lb.f_gateInstall)*mult;
+  N.push(`${qty} × ${sec.gateDouble?"double":"single"} gate ${sec.gateW}×${sec.gateH} m, ${sec.madeOnSite?"made on site":"purchased"}.`);
+  return {items, hours:mins/60, warnings:W, meters:0, notes:N};
+}
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   19. DECKING — SECTION DEFINITIONS
+   ============================================================ */
+function deckFields(forPreset){
+  const job=!forPreset;
+  const F=[];
+  if (job) F.push({k:"name",label:"Section name",type:"text",hint:"e.g. Main deck, Landing, Steps area"});
+  F.push(
+    {k:"installType",label:"Installation type",type:"select",opts:[
+      ["new","New complete installation"],["reboard","Replace boards only"],["reboardjoists","Replace boards + damaged joists"],
+      ["rebuild","Complete removal & rebuild"],["extension","Extension of existing deck"],["repair","Repair small damaged section"]]},
+    {k:"shape",label:"Shape",type:"select",opts:[["rect","Rectangular"],["l","L-shaped"],["u","U-shaped"],["raised","Raised deck"],["multi","Multi-level"],["landing","Landing"],["ramp","Ramp"],["steps","Steps area"],["custom","Custom section"]]},
+    {k:"material",label:"Decking material",type:"select",opts:[
+      ["softwood","Treated softwood"],["hardwood","Hardwood"],["composite","Composite"],
+      ["premiumcomposite","Premium composite"],["millboard","Millboard-style"],["customboard","Custom product"]]}
+  );
+  if (job) F.push(
+    {k:"lengthM",label:"Length (m)",type:"num",min:0,step:.01},
+    {k:"widthM",label:"Width (m)",type:"num",min:0,step:.01},
+    {k:"areaOverride",label:"Total area m² (0 = use L×W)",type:"num",min:0,step:.01,hint:"For L/U/custom shapes enter the true area"},
+    {k:"heightMM",label:"Height from ground (mm)",type:"num",min:0},
+    {k:"levels",label:"Number of levels",type:"num",min:1}
+  );
+  F.push(
+    {k:"boardW",label:"Board width (mm)",type:"num",min:1},
+    {k:"boardT",label:"Board thickness (mm)",type:"num",min:1},
+    {k:"boardLen",label:"Board length (m)",type:"num",min:.1,step:.01},
+    {k:"boardPriceBasis",label:"Boards priced by",type:"select",opts:[["board","Individual board"],["m2","Square metre"],["pack","Pack"],["kit","Complete kit"]]},
+    {k:"boardPrice",label:"Board price £ each",type:"num",min:0,showIf:o=>o.boardPriceBasis==="board"||!o.boardPriceBasis},
+    {k:"m2Price",label:"Price £/m²",type:"num",min:0,showIf:o=>o.boardPriceBasis==="m2"},
+    {k:"packPrice",label:"Pack price £",type:"num",min:0,showIf:o=>o.boardPriceBasis==="pack"},
+    {k:"packCoverM2",label:"m² per pack",type:"num",min:.1,showIf:o=>o.boardPriceBasis==="pack"},
+    {k:"kitPrice",label:"Kit price £",type:"num",min:0,showIf:o=>o.boardPriceBasis==="kit"},
+    {k:"gap",label:"Board gap (mm)",type:"num",min:0,hint:"Timber ~5 mm; composite per manufacturer (often 6 mm)"},
+    {k:"grooved",label:"Grooved boards",type:"check"},
+    {k:"hollow",label:"Hollow boards (composite)",type:"check",showIf:o=>/composite|millboard/.test(o.material||"")},
+    {k:"brand",label:"Composite brand / system",type:"text",showIf:o=>/composite|millboard/.test(o.material||"")},
+    {k:"hiddenFix",label:"Hidden fixings / clips",type:"check"},
+    {k:"diagonal",label:"Diagonal board installation",type:"check"},
+    {k:"border",label:"Picture-frame border",type:"check"},
+    {k:"curved",label:"Curved edges",type:"check"},
+    {k:"cutouts",label:"Cut-outs (posts, drains…)",type:"num",min:0},
+    {k:"fascia",label:"Fascia boards",type:"check"},
+    {k:"fasciaPrice",label:"Fascia £/length (3.6 m)",type:"num",min:0,showIf:o=>o.fascia},
+    {k:"treatment",label:"Treatment / oil on completion",type:"check"},
+    {k:"antiSlip",label:"Anti-slip treatment",type:"check"}
+  );
+  /* subframe */
+  F.push(
+    {k:"subframe",label:"Subframe",type:"select",opts:[
+      ["timber","New treated timber subframe"],["compositeframe","New composite subframe"],
+      ["aluminium","New aluminium subframe"],["existing","Existing subframe reused"],["partrepair","Existing subframe partly repaired"]]},
+    {k:"joistSize",label:"Joist size",type:"text",showIf:o=>o.subframe!=="existing"},
+    {k:"joistLen",label:"Joist length (m)",type:"num",min:.1,showIf:o=>o.subframe!=="existing"},
+    {k:"joistPrice",label:"Joist price £ each",type:"num",min:0,showIf:o=>o.subframe!=="existing"},
+    {k:"joistSpacing",label:"Joist spacing (mm centres)",type:"num",min:100,showIf:o=>o.subframe!=="existing",hint:"Timber deck 400; composite usually 300"},
+    {k:"doubleJoists",label:"Double joists under board joints",type:"check",showIf:o=>o.subframe!=="existing"},
+    {k:"noggins",label:"Noggins",type:"check",showIf:o=>o.subframe!=="existing"},
+    {k:"supportType",label:"Support",type:"select",opts:[["ground","Bearers on ground / blocks"],["posts","Support posts + postcrete"],["pedestals","Adjustable pedestals"],["groundscrews","Ground screws"]],showIf:o=>o.subframe!=="existing"},
+    {k:"supportPrice",label:"Support item £ each",type:"num",min:0,showIf:o=>o.subframe!=="existing"&&o.supportType!=="ground"},
+    {k:"joistTape",label:"Joist protection tape",type:"check",showIf:o=>o.subframe!=="existing"},
+    {k:"membrane",label:"Weed membrane",type:"check",showIf:o=>o.subframe!=="existing"},
+    {k:"gravel",label:"Gravel over membrane",type:"check",showIf:o=>o.membrane},
+    {k:"frameReusePct",label:"% of existing frame reused",type:"num",min:0,max:100,showIf:o=>o.subframe==="existing"||o.subframe==="partrepair"},
+    {k:"damagedJoists",label:"Damaged joists to replace",type:"num",min:0,showIf:o=>o.subframe==="existing"||o.subframe==="partrepair"},
+    {k:"repairTimber",label:"Additional repair timber £",type:"num",min:0,showIf:o=>o.subframe==="existing"||o.subframe==="partrepair"},
+    {k:"extraInspect",label:"Extra inspection time (min)",type:"num",min:0,showIf:o=>o.subframe==="existing"||o.subframe==="partrepair"},
+    {k:"extraLevel",label:"Extra levelling time (min)",type:"num",min:0,showIf:o=>o.subframe==="existing"||o.subframe==="partrepair"}
+  );
+  /* features */
+  F.push(
+    {k:"steps",label:"Number of steps",type:"num",min:0},
+    {k:"stepW",label:"Step width (m)",type:"num",min:0,step:.01,showIf:o=>pnum(o.steps)>0},
+    {k:"stepMaterial",label:"Step material",type:"select",opts:[["timber","Timber"],["composite","Composite"]],showIf:o=>pnum(o.steps)>0},
+    {k:"stepRisers",label:"Closed risers",type:"check",showIf:o=>pnum(o.steps)>0},
+    {k:"balustradeM",label:"Balustrade length (m)",type:"num",min:0,step:.1},
+    {k:"balustradeType",label:"Balustrade type",type:"select",opts:[["timber","Timber + spindles"],["composite","Composite"],["glass","Glass panels"]],showIf:o=>pnum(o.balustradeM)>0},
+    {k:"balustradeCorners",label:"Balustrade corners",type:"num",min:0,showIf:o=>pnum(o.balustradeM)>0},
+    {k:"balustradeOpenings",label:"Balustrade openings",type:"num",min:0,showIf:o=>pnum(o.balustradeM)>0},
+    {k:"handrailM",label:"Handrail only (m)",type:"num",min:0,step:.1},
+    {k:"skirtingM",label:"Skirting (m)",type:"num",min:0,step:.1},
+    {k:"rampM",label:"Ramp length (m)",type:"num",min:0,step:.1},
+    {k:"hatch",label:"Access hatch",type:"check"},
+    {k:"pergolaPosts",label:"Pergola posts",type:"num",min:0},
+    {k:"seatingM",label:"Built-in seating (m)",type:"num",min:0,step:.1},
+    {k:"planters",label:"Planter boxes",type:"num",min:0},
+    {k:"lightingPrep",label:"Lighting preparation",type:"check"},
+    {k:"drainageAccess",label:"Drainage access",type:"check"}
+  );
+  if (job) F.push(
+    {k:"removeExisting",label:"Existing decking removal",type:"check"},
+    {k:"removeAreaM2",label:"Area to remove (m²)",type:"num",min:0,showIf:o=>o.removeExisting},
+    {k:"groundPrep",label:"Ground preparation needed",type:"check"},
+    {k:"ground",label:"Ground condition",type:"select",opts:GROUND_OPTS},
+    {k:"access",label:"Access difficulty",type:"select",opts:ACCESS_OPTS},
+    {k:"carryM",label:"Material carry distance (m)",type:"num",min:0}
+  );
+  return F;
+}
+
+function newDeckSection(d){
+  const base={
+    id:uid(), stype:"deck", name:"", installType:"new", shape:"rect", material:"softwood",
+    lengthM:0, widthM:0, areaOverride:0, heightMM:150, levels:1,
+    boardW:120, boardT:28, boardLen:3.6, boardPriceBasis:"board",
+    boardPrice:matPrice("softwood deck board 120",8.4), m2Price:0, packPrice:0, packCoverM2:1, kitPrice:0,
+    gap:5, grooved:true, hollow:false, brand:"", hiddenFix:false, diagonal:false, border:false,
+    curved:false, cutouts:0, fascia:false, fasciaPrice:matPrice("composite fascia",24),
+    treatment:false, antiSlip:false,
+    subframe:"timber", joistSize:"47×150mm", joistLen:3.6, joistPrice:matPrice("joist 47×150",14.8),
+    joistSpacing:400, doubleJoists:false, noggins:true, supportType:"ground", supportPrice:0,
+    joistTape:false, membrane:true, gravel:false,
+    frameReusePct:100, damagedJoists:0, repairTimber:0, extraInspect:0, extraLevel:0,
+    steps:0, stepW:1, stepMaterial:"timber", stepRisers:true,
+    balustradeM:0, balustradeType:"timber", balustradeCorners:0, balustradeOpenings:0,
+    handrailM:0, skirtingM:0, rampM:0, hatch:false, pergolaPosts:0, seatingM:0, planters:0,
+    lightingPrep:false, drainageAccess:false,
+    removeExisting:false, removeAreaM2:0, groundPrep:true, ground:"normal", access:"normal", carryM:0
+  };
+  if (d){
+    const dd=JSON.parse(JSON.stringify(d));
+    if (dd.material && /composite/.test(dd.material)===false && dd.material==="composite") {}
+    Object.assign(base, dd);
+    // composite presets: sensible spacing/gap if not given
+  }
+  if (/composite|millboard/.test(base.material) && !d?.joistSpacing) base.joistSpacing=300;
+  return base;
+}
+
+/* ============================================================
+   20. DECKING — CALCULATIONS
+   ============================================================ */
+function deckMultiplier(sec){
+  const lb=state.labour;
+  let m=1;
+  if (pnum(sec.heightMM)>600 || sec.shape==="raised") m*=lb.m_dRaised||1;
+  if (pnum(sec.levels)>1 || sec.shape==="multi") m*=lb.m_dMultiLevel||1;
+  if (sec.diagonal) m*=lb.m_dDiagonal||1;
+  if (sec.curved) m*=lb.m_dCurved||1;
+  if (sec.shape==="l"||sec.shape==="u"||sec.shape==="custom") m*=lb.m_dComplexShape||1;
+  if (sec.access==="restricted") m*=lb.m_dRestricted||1;
+  if (sec.access==="very") m*=(lb.m_dRestricted||1)*1.15;
+  if (pnum(sec.carryM)>25) m*=lb.m_dLongCarry||1;
+  const g={normal:1, hard:state.labour.m_groundHard, concrete:state.labour.m_groundConcrete, roots:state.labour.m_groundRoots}[sec.ground]||1;
+  return {board:m, ground:m*g};
+}
+function calcDeckSection(sec){
+  const lb=state.labour, W=[], N=[], items=[];
+  let mins=0;
+  const label=sec.name?`${sec.name}: `:"";
+  const L=pnum(sec.lengthM), Wd=pnum(sec.widthM);
+  const area = pnum(sec.areaOverride)>0? pnum(sec.areaOverride) : L*Wd;
+  const isComposite=/composite|millboard/.test(sec.material);
+  const mults=deckMultiplier(sec);
+
+  if (area<=0) W.push(`Deck section ${sec.name||""}: area is zero — enter length and width (or a total area).`);
+  if ((sec.shape==="l"||sec.shape==="u"||sec.shape==="custom") && pnum(sec.areaOverride)<=0 && area>0)
+    N.push("L/U/custom shape: using L×W — enter the true area in 'Total area' for accuracy.");
+
+  /* ---- Removal / prep ---- */
+  if (sec.removeExisting||sec.installType==="rebuild"){
+    const ra = pnum(sec.removeAreaM2)>0? pnum(sec.removeAreaM2) : area;
+    mins += ra*lb.d_removePerM2*mults.ground;
+    N.push(`Removing ${ra.toFixed(1)} m² of existing decking.`);
+  }
+  if (sec.installType==="reboard"||sec.installType==="reboardjoists"){
+    mins += lb.d_frameInspect;
+    // removal of boards only — half the full removal rate
+    mins += area*lb.d_removePerM2*0.6;
+  }
+  if (sec.groundPrep && sec.subframe!=="existing" && !/reboard/.test(sec.installType))
+    mins += area*lb.d_groundPrepPerM2*mults.ground;
+
+  /* ---- Boards ---- */
+  const bw=pnum(sec.boardW,140), gapmm=pnum(sec.gap,isComposite?6:5), blen=Math.max(0.1,pnum(sec.boardLen,3.6));
+  const pitch=(bw+gapmm)/1000;
+  let rows=0, boardsLM=0, boards=0;
+  if (area>0 && pitch>0){
+    const runW = Wd>0? Wd : Math.sqrt(area);
+    const runL = L>0? L : Math.sqrt(area);
+    rows=Math.ceil(runW/pitch);
+    boardsLM=area/pitch; // linear metres of board needed (area-based → handles odd shapes)
+    if (sec.diagonal) boardsLM*=1.1;
+    if (sec.border){
+      const per = 2*(runL+runW);
+      boardsLM += per;
+      N.push(`Picture-frame border adds ~${per.toFixed(1)} lin m of board.`);
+      mins += per*lb.d_borderPerM*mults.board;
+    }
+    boards=Math.ceil(boardsLM/blen);
+    const joints = runL>blen? rows*Math.floor(runL/blen) : 0;
+    N.push(`${rows} board rows (${runW.toFixed(2)} m ÷ ${(pitch*1000).toFixed(0)} mm pitch); ~${boardsLM.toFixed(1)} lin m → ${boards} boards${joints?`, ~${joints} board joints`:""}.`);
+    const basis=sec.boardPriceBasis||"board";
+    const matName={softwood:"Softwood deck boards",hardwood:"Hardwood deck boards",composite:"Composite deck boards",
+      premiumcomposite:"Premium composite boards",millboard:"Millboard-style boards",customboard:"Deck boards"}[sec.material]||"Deck boards";
+    if (basis==="board")      items.push(it(label+matName,boards,"board",sec.boardPrice));
+    else if (basis==="m2")    items.push(it(label+matName,area*(sec.border?1.12:1),"m²",sec.m2Price));
+    else if (basis==="pack")  items.push(it(label+matName,Math.ceil(area/Math.max(0.1,pnum(sec.packCoverM2,1))),"pack",sec.packPrice));
+    else if (basis==="kit")   items.push(it(label+matName+" (kit)",1,"kit",sec.kitPrice));
+    const priceGiven={board:sec.boardPrice,m2:sec.m2Price,pack:sec.packPrice,kit:sec.kitPrice}[basis];
+    if (pnum(priceGiven)<=0) W.push("Deck boards: no price entered for the selected pricing basis.");
+    // installation labour
+    mins += area*(isComposite? lb.d_compositeBoardsPerM2 : lb.d_timberBoardsPerM2)*mults.board;
+    mins += pnum(sec.cutouts)*20*mults.board;
+  }
+
+  /* ---- Fixings ---- */
+  if (area>0){
+    const joistsAcross = Math.ceil((L>0?L:Math.sqrt(area))/(Math.max(100,pnum(sec.joistSpacing,400))/1000))+1;
+    if (isComposite && sec.hiddenFix!==false){
+      const clips=rows*joistsAcross;
+      items.push(it(label+"Hidden clips (starter + intermediate)",Math.max(1,Math.ceil(clips/50)),"pack",matPackPrice("composite starter clips",14)));
+      items.push(it(label+"Colour-matched screws",Math.max(1,Math.ceil(clips*0.2/100)),"box",matPackPrice("colour-matched screws",18)));
+      N.push(`~${clips} clips (${rows} rows × ${joistsAcross} joists).`);
+    } else if (sec.hiddenFix){
+      items.push(it(label+"Hidden fixing clips",Math.max(1,Math.ceil(rows*joistsAcross/100)),"pack",matPackPrice("hidden deck fixing",26)));
+    } else {
+      const screws=rows*joistsAcross*2;
+      items.push(it(label+"Decking screws",Math.max(1,Math.ceil(screws/200)),"box",matPackPrice("decking screws",11.5)));
+    }
+    if (isComposite){
+      if (sec.fascia){} // fascia handled below
+      items.push(it(label+"Board end caps / trims",Math.max(1,Math.ceil(rows*2/10)),"pack",matPackPrice("board end caps",8)));
+    }
+  }
+
+  /* ---- Subframe ---- */
+  if (sec.subframe!=="existing" && area>0 && !/^reboard$/.test(sec.installType)){
+    const js=Math.max(100,pnum(sec.joistSpacing,400))/1000;
+    const runL=L>0?L:Math.sqrt(area), runW=Wd>0?Wd:Math.sqrt(area);
+    let joistCount=Math.ceil(runL/js)+1;
+    let joistLM=joistCount*runW;
+    if (sec.doubleJoists){ const extra=Math.floor(runL/blen)*runW; joistLM+=extra; N.push(`Double joists under joints add ~${extra.toFixed(1)} lin m.`); }
+    const frameLM=2*(runL+runW);
+    let nogginLM=0;
+    if (sec.noggins){ nogginLM=runL*Math.max(0,Math.ceil(runW/1.2)-1)*js/js*0+runL*Math.max(1,Math.round(runW/1.2)); nogginLM=runL*Math.max(1,Math.round(runW/1.2))*0+ (joistCount-1)*Math.max(1,Math.round(runW/1.2))*js; }
+    // noggin approximation: one row of noggins per 1.2 m of joist span
+    if (sec.noggins){ nogginLM=(joistCount-1)*js*Math.max(1,Math.round(runW/1.2)); }
+    const totalLM=joistLM+frameLM+nogginLM;
+    const jlen=Math.max(0.1,pnum(sec.joistLen,3.6));
+    const joists=Math.ceil(totalLM/jlen);
+    const frameName = sec.subframe==="aluminium"? "Aluminium joists" : sec.subframe==="compositeframe"? "Composite joists" : "Treated joists";
+    items.push(it(label+`${frameName} (frame ${frameLM.toFixed(1)} m + joists ${joistLM.toFixed(1)} m${nogginLM?` + noggins ${nogginLM.toFixed(1)} m`:""})`,joists,"length",sec.joistPrice));
+    if (pnum(sec.joistPrice)<=0) W.push("Subframe: joist price is zero — check material prices.");
+    items.push(it(label+"Structural screws",Math.max(1,Math.ceil(joists*8/50)),"box",matPackPrice("structural screws",21)));
+    // supports
+    const supports=Math.max(4,Math.ceil(area/1.5));
+    if (sec.supportType==="posts"){
+      items.push(it(label+"Support posts",Math.ceil(supports/2),"each",pnum(sec.supportPrice)||matPrice("deck support post",13.5)));
+      items.push(it(label+"Postcrete",Math.ceil(supports/2)*2,"bag",matPackPrice("postcrete",6.5)));
+    } else if (sec.supportType==="pedestals"){
+      items.push(it(label+"Adjustable pedestals",supports,"each",pnum(sec.supportPrice)||matPrice("adjustable pedestal",7.2)));
+    } else if (sec.supportType==="groundscrews"){
+      items.push(it(label+"Ground screws",Math.ceil(supports/2),"each",pnum(sec.supportPrice)||matPrice("ground screw",19.5)));
+    } else {
+      items.push(it(label+"Concrete padstones",Math.ceil(supports/2),"each",matPrice("concrete padstone",4.8)));
+    }
+    if (sec.joistTape) items.push(it(label+"Joist tape",Math.max(1,Math.ceil(joistLM/20)),"roll",matPackPrice("joist tape",16)));
+    if (sec.membrane){ items.push(it(label+"Weed membrane",Math.max(1,Math.ceil(area/50)),"roll",matPackPrice("weed membrane",24)));
+      mins += area*lb.d_membranePerM2; }
+    if (sec.gravel) items.push(it(label+"Gravel",Math.ceil(area*0.05*1600/25),"bag",matPackPrice("gravel 20mm",3.6)));
+    mins += area*(sec.subframe==="aluminium"? lb.d_aluSubframePerM2 : lb.d_subframePerM2)*mults.ground;
+    N.push(`Subframe: ${joists} × ${jlen} m lengths at ${(js*1000).toFixed(0)} mm centres.`);
+  }
+  /* ---- Existing frame reuse / repair ---- */
+  if (sec.subframe==="existing"||sec.subframe==="partrepair"||sec.installType==="reboardjoists"){
+    mins += pnum(sec.extraInspect, lb.d_frameInspect);
+    mins += pnum(sec.extraLevel);
+    const dj=pnum(sec.damagedJoists);
+    if (dj>0){
+      items.push(it(label+"Replacement joists",dj,"each",pnum(sec.joistPrice)||matPrice("joist 47×150",14.8)));
+      mins += dj*lb.d_frameRepairJoist;
+    }
+    if (pnum(sec.repairTimber)>0) items.push(it(label+"Repair timber",1,"lot",sec.repairTimber));
+    if (pnum(sec.frameReusePct)<100) N.push(`Reusing ~${pnum(sec.frameReusePct)}% of the existing frame.`);
+  }
+
+  /* ---- Fascia / skirting ---- */
+  if (sec.fascia && area>0){
+    const per=2*((L>0?L:Math.sqrt(area))+(Wd>0?Wd:Math.sqrt(area)));
+    items.push(it(label+"Fascia boards",Math.ceil(per/3.6),"length",sec.fasciaPrice));
+    mins += per*lb.d_fasciaPerM*mults.board;
+  }
+  if (pnum(sec.skirtingM)>0){
+    items.push(it(label+"Skirting",Math.ceil(sec.skirtingM/3.6),"length",pnum(sec.fasciaPrice)||10));
+    mins += sec.skirtingM*lb.d_skirtingPerM*mults.board;
+  }
+
+  /* ---- Features ---- */
+  const steps=pnum(sec.steps);
+  if (steps>0){
+    const sw=Math.max(0.3,pnum(sec.stepW,1));
+    const stepBoardPrice = sec.stepMaterial==="composite"? matPrice("composite deck board",33) : matPrice("softwood deck board 120",8.4);
+    items.push(it(label+`Steps (${steps} × ${sw} m, ${sec.stepMaterial})`,Math.ceil(steps*sw*2/3.6)+steps,"board/length",stepBoardPrice));
+    items.push(it(label+"Step frame timber",Math.ceil(steps*sw/3.6)+1,"length",matPrice("joist 47×150",14.8)));
+    mins += steps*lb.d_stepEach*(sec.stepRisers?1.2:1)*mults.board;
+  }
+  const balM=pnum(sec.balustradeM);
+  if (balM>0){
+    const posts=Math.ceil(balM/1.8)+1+pnum(sec.balustradeCorners)+pnum(sec.balustradeOpenings);
+    items.push(it(label+"Balustrade posts",posts,"each",matPrice("deck support post",13.5)));
+    items.push(it(label+"Handrail + base rail",Math.ceil(balM*2/3.6),"length",matPrice("balustrade handrail",14.5)));
+    if (sec.balustradeType==="glass")
+      items.push(it(label+"Glass panels",Math.ceil(balM/0.85),"each",matPrice("glass balustrade",58)));
+    else if (sec.balustradeType==="composite")
+      items.push(it(label+"Composite infill boards",Math.ceil(balM/0.15/ (3.66/1)),"board",matPrice("composite deck board",33)));
+    else
+      items.push(it(label+"Spindles",Math.ceil(balM/0.115),"each",matPrice("spindle",2.6)));
+    mins += balM*lb.d_balustradePerM*(sec.balustradeType==="glass"?1.3:1)*mults.board;
+  }
+  if (pnum(sec.handrailM)>0){
+    items.push(it(label+"Handrail",Math.ceil(sec.handrailM/3.6),"length",matPrice("balustrade handrail",14.5)));
+    mins += sec.handrailM*lb.d_handrailPerM*mults.board;
+  }
+  if (pnum(sec.rampM)>0){ mins += sec.rampM*45; items.push(it(label+"Ramp materials allowance",sec.rampM,"m",25)); }
+  if (sec.hatch){ mins+=60; items.push(it(label+"Access hatch materials",1,"each",15)); }
+  if (pnum(sec.pergolaPosts)>0){
+    items.push(it(label+"Pergola posts",sec.pergolaPosts,"each",matPrice("deck support post",13.5)));
+    mins += sec.pergolaPosts*40*mults.ground;
+  }
+  if (pnum(sec.seatingM)>0){ items.push(it(label+"Built-in seating materials",sec.seatingM,"m",28)); mins+=sec.seatingM*50; }
+  if (pnum(sec.planters)>0){ items.push(it(label+"Planter box materials",sec.planters,"each",35)); mins+=sec.planters*60; }
+  if (sec.lightingPrep){ mins+=45; N.push("Lighting preparation: cable routes and cut-outs allowed for."); }
+  if (sec.drainageAccess){ mins+=30; }
+
+  /* ---- Finish ---- */
+  if (sec.treatment && area>0 && !isComposite){
+    items.push(it(label+"Decking oil / treatment",Math.max(1,Math.ceil(area/30)),"5L",matPackPrice("decking oil",34)));
+    mins += area*lb.d_oilPerM2;
+  }
+  if (sec.antiSlip && area>0){
+    items.push(it(label+"Anti-slip coating",Math.max(1,Math.ceil(area/15)),"2.5L",matPackPrice("anti-slip",29)));
+    mins += area*lb.d_oilPerM2;
+  }
+  mins += lb.d_siteSetup/Math.max(1,1); // per section site setup share
+  return {items, hours:mins/60, warnings:W, areaM2:area, meters:0, notes:N};
+}
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   21. PRESSURE WASHING
+   ============================================================ */
+const PW_FIELDS=[
+ {k:"surface",label:"Surface type",type:"select",opts:[["drive","Driveway"],["patio","Patio"],["path","Path"],
+   ["decking","Decking"],["wall","Walls"],["block","Block paving"],["concrete","Concrete"],["stone","Natural stone"],
+   ["porcelain","Porcelain"],["tarmac","Tarmac"],["customsurface","Custom surface"]]},
+ {k:"areaM2",label:"Total area (m²)",type:"num",min:0,step:.1},
+ {k:"dirt",label:"Dirt level",type:"select",opts:[["light","Light"],["normal","Normal"],["heavy","Heavy"]]},
+ {k:"moss",label:"Moss present",type:"check"},
+ {k:"algae",label:"Algae present",type:"check"},
+ {k:"weeds",label:"Weeds to remove",type:"check"},
+ {k:"oilStains",label:"Oil stains (number)",type:"num",min:0},
+ {k:"chem",label:"Chemical treatment",type:"check"},
+ {k:"chemPriceM2",label:"Chemical cost £/m²",type:"num",min:0,step:.01,showIf:o=>o.chem},
+ {k:"resand",label:"Re-sanding (block paving)",type:"check"},
+ {k:"sandCoverage",label:"Sand coverage m²/bag",type:"num",min:.1,showIf:o=>o.resand},
+ {k:"sandBagPrice",label:"Sand £/bag",type:"num",min:0,showIf:o=>o.resand},
+ {k:"seal",label:"Sealing",type:"check"},
+ {k:"sealPriceM2",label:"Sealer cost £/m²",type:"num",min:0,step:.01,showIf:o=>o.seal},
+ {k:"furniture",label:"Furniture movement needed",type:"check"},
+ {k:"waterAccess",label:"Water supply available on site",type:"check"},
+ {k:"drainage",label:"Adequate drainage",type:"check"},
+ {k:"sludge",label:"Waste / sludge removal",type:"check"},
+ {k:"accessHard",label:"Difficult access",type:"check"}
+];
+function calcPressure(est){
+  const s=state.settings, lb=state.labour, pw=est.pw, W=[], N=[], items=[];
+  let mins=lb.p_setup;
+  const area=pnum(pw.areaM2);
+  if (area<=0) W.push("Pressure washing: area is zero — enter the square metres.");
+  const dirtMult = pw.dirt==="heavy"? pnum(s.pwHeavyDirt,1.4) : pw.dirt==="normal"? pnum(s.pwNormalDirt,1.15) : 1;
+  const accMult = pw.accessHard? pnum(s.pwHardAccess,1.15) : 1;
+  let extraDirt = 1 + (pw.moss?0.1:0) + (pw.algae?0.05:0);
+  mins += area*lb.p_washPerM2*dirtMult*accMult*extraDirt;
+  N.push(`Washing: ${area} m² × ${lb.p_washPerM2} min/m² × ${dirtMult} dirt × ${accMult} access${extraDirt>1?` × ${extraDirt.toFixed(2)} moss/algae`:""}.`);
+  if (pw.weeds){ mins += area*lb.p_weedPerM2; }
+  if (pw.chem){
+    mins += area*lb.p_chemPerM2;
+    items.push(it("Cleaning chemicals",area,"m²",pnum(pw.chemPriceM2,0.2)));
+  }
+  if (pnum(pw.oilStains)>0){
+    mins += pw.oilStains*lb.p_oilStainEach;
+    items.push(it("Oil stain degreaser",pw.oilStains,"stain",4));
+  }
+  if (pw.resand){
+    const cov=Math.max(0.1,pnum(pw.sandCoverage,8));
+    const bags=Math.ceil(area/cov);
+    items.push(it(`Kiln-dried sand (${area} m² ÷ ${cov} m²/bag)`,bags,"bag",pnum(pw.sandBagPrice,5.8)));
+    mins += area*lb.p_sandPerM2;
+    N.push(`Re-sanding: ${bags} bags.`);
+  }
+  if (pw.seal){
+    items.push(it("Sealer",area,"m²",pnum(pw.sealPriceM2,2.1)));
+    mins += area*lb.p_sealPerM2;
+  }
+  if (pw.furniture) mins += lb.p_furnitureMove;
+  if (pw.sludge) mins += lb.p_sludgeRemoval;
+  if (!pw.waterAccess) W.push("No water supply on site — you may need a bowser or tank (add under equipment).");
+  if (!pw.drainage) N.push("Poor drainage noted — allow for controlling run-off.");
+  // sense check: £/m² basic rate
+  const senseBase = area*pnum(s.pwRateM2,4)*dirtMult*accMult;
+  return {items, hours:mins/60, warnings:W, notes:N, areaM2:area,
+          sense:`Industry sense check: basic wash rate would give ~${money(senseBase)} ex VAT for washing only (before extras).`,
+          minCharge:pnum(s.pwMinJob,120)};
+}
+
+/* ============================================================
+   22. GARDEN MAINTENANCE
+   ============================================================ */
+const GARDEN_FIELDS=[
+ {k:"size",label:"Garden size",type:"select",opts:[["tiny","Tiny (courtyard)"],["small","Small"],["medium","Medium"],["large","Large"],["xlarge","Very large"]]},
+ {k:"areaM2",label:"Optional area (m²)",type:"num",min:0},
+ {k:"condition",label:"Condition",type:"select",opts:[["regular","Regularly maintained"],["overgrown","Moderately overgrown"],["severe","Severely overgrown"]]},
+ {k:"slope",label:"Sloped garden",type:"check"},
+ {k:"obstacles",label:"Obstacles (trees, beds, furniture…)",type:"num",min:0},
+ {k:"edgingM",label:"Lawn edging (m)",type:"num",min:0},
+ {k:"strimming",label:"Strimming required",type:"check"},
+ {k:"collect",label:"Grass collection",type:"check"},
+ {k:"hedgeM",label:"Hedge length (m)",type:"num",min:0},
+ {k:"hedgeHigh",label:"Hedge over 2 m tall",type:"check",showIf:o=>pnum(o.hedgeM)>0},
+ {k:"shrubHrs",label:"Shrub work (man-hours)",type:"num",min:0,step:.25},
+ {k:"weedHrs",label:"Weeding (man-hours)",type:"num",min:0,step:.25},
+ {k:"clearance",label:"Garden clearance job",type:"check"},
+ {k:"oneOff",label:"One-off visit (unchecked = regular)",type:"check"},
+ {k:"machineryCost",label:"Machinery cost £ (mower hire, chipper…)",type:"num",min:0},
+ {k:"accessHard",label:"Difficult access",type:"check"}
+];
+function calcGarden(est){
+  const lb=state.labour, g=est.garden, W=[], N=[], items=[];
+  const baseMin={tiny:lb.g_tiny,small:lb.g_small,medium:lb.g_medium,large:lb.g_large,xlarge:lb.g_xlarge}[g.size]||lb.g_medium;
+  let mins=baseMin;
+  N.push(`Base visit time for ${g.size} garden: ${baseMin} min.`);
+  const condMult = g.condition==="severe"? lb.g_severeMult : g.condition==="overgrown"? lb.g_overgrownMult : 1;
+  mins*=condMult;
+  if (g.slope) mins*=lb.g_slopeMult;
+  if (g.collect) mins*=lb.g_collectMult;
+  if (g.accessHard) mins*=1.15;
+  mins += pnum(g.obstacles)*lb.g_obstacleEach;
+  mins += pnum(g.edgingM)*lb.g_edgingPerM;
+  if (g.strimming) mins += lb.g_strimmingPerVisit;
+  if (pnum(g.hedgeM)>0){
+    let hm=g.hedgeM*lb.g_hedgePerM;
+    if (g.hedgeHigh) hm*=lb.g_hedgeHighMult;
+    mins+=hm;
+    N.push(`Hedge: ${g.hedgeM} m × ${lb.g_hedgePerM} min/m${g.hedgeHigh?` × ${lb.g_hedgeHighMult} (tall)`:""}.`);
+  }
+  mins += pnum(g.shrubHrs)*60 + pnum(g.weedHrs)*60;
+  if (g.clearance) mins*=1.3;
+  if (pnum(g.machineryCost)>0) items.push(it("Machinery / hire",1,"lot",g.machineryCost));
+  if (g.oneOff===false) N.push("Regular visit — consider saving this estimate as a preset for the customer.");
+  if (condMult>1) N.push(`Condition multiplier ×${condMult} applied.`);
+  return {items, hours:mins/60, warnings:W, notes:N};
+}
+
+/* ============================================================
+   23. GUTTER CLEANING
+   ============================================================ */
+const GUTTER_FIELDS=[
+ {k:"propertyType",label:"Property type",type:"select",opts:[["bungalow","Bungalow"],["terrace","Terrace"],["semi","Semi-detached"],["detached","Detached"],["commercial","Commercial"]]},
+ {k:"storeys",label:"Number of storeys",type:"num",min:1,max:6},
+ {k:"gutterM",label:"Approx. gutter length (m) — optional",type:"num",min:0},
+ {k:"elevations",label:"Elevations",type:"select",opts:[["front","Front only"],["frontback","Front and back"],["all","All elevations"]]},
+ {k:"conservatory",label:"Conservatory",type:"check"},
+ {k:"extension",label:"Extension",type:"check"},
+ {k:"garage",label:"Garage",type:"check"},
+ {k:"method",label:"Access method",type:"select",opts:[["vac","Gutter vacuum (SkyVac)"],["ladder","Ladder access"]]},
+ {k:"heavyBlock",label:"Heavy blockage",type:"check"},
+ {k:"plants",label:"Plants growing from gutter (number)",type:"num",min:0},
+ {k:"downpipes",label:"Downpipes to clear",type:"num",min:0},
+ {k:"dismantle",label:"Downpipes to dismantle",type:"num",min:0},
+ {k:"photos",label:"Before & after photos",type:"check"},
+ {k:"repairs",label:"Gutter repairs (number of points)",type:"num",min:0},
+ {k:"repairsCost",label:"Repair materials £",type:"num",min:0,showIf:o=>pnum(o.repairs)>0},
+ {k:"sealReplace",label:"Gutter seal replacement (joints)",type:"num",min:0},
+ {k:"downpipeRepair",label:"Downpipe repairs (number)",type:"num",min:0},
+ {k:"fascia",label:"Fascia cleaning",type:"check"},
+ {k:"soffit",label:"Soffit cleaning",type:"check"},
+ {k:"extWash",label:"External gutter washing",type:"check"},
+ {k:"accessHard",label:"Difficult access",type:"check"}
+];
+function calcGutter(est){
+  const lb=state.labour, u=est.gutter, W=[], N=[], items=[];
+  let mins={bungalow:lb.u_bungalow,terrace:lb.u_terrace,semi:lb.u_semi,detached:lb.u_detached,commercial:lb.u_commercial}[u.propertyType]||lb.u_semi;
+  N.push(`Base time for ${u.propertyType}: ${mins} min (all elevations).`);
+  const elevMult = u.elevations==="front"?0.45 : u.elevations==="frontback"?0.75 : 1;
+  mins*=elevMult;
+  const extraStoreys=Math.max(0,pnum(u.storeys,2)-2);
+  if (extraStoreys>0) mins*=Math.pow(lb.u_storeyMult,extraStoreys);
+  if (u.heavyBlock) mins*=lb.u_heavyBlockMult;
+  if (u.method==="ladder") mins*=lb.u_ladderMult;
+  if (u.accessHard) mins*=1.2;
+  if (u.conservatory) mins+=lb.u_conservatory;
+  if (u.extension) mins+=lb.u_extension;
+  if (u.garage) mins+=lb.u_garage;
+  mins += pnum(u.plants)*lb.u_plantsEach;
+  mins += pnum(u.downpipes)*lb.u_downpipeEach;
+  mins += pnum(u.dismantle)*lb.u_downpipeDismantle;
+  if (u.photos) mins+=lb.u_photoTime;
+  if (pnum(u.repairs)>0){ mins+=u.repairs*25; if(pnum(u.repairsCost)>0) items.push(it("Gutter repair materials",1,"lot",u.repairsCost)); }
+  if (pnum(u.sealReplace)>0){ mins+=u.sealReplace*15; items.push(it("Gutter seals / union brackets",u.sealReplace,"each",4.5)); }
+  if (pnum(u.downpipeRepair)>0){ mins+=u.downpipeRepair*30; items.push(it("Downpipe fittings",u.downpipeRepair,"each",8)); }
+  if (u.fascia) mins*=1.35;
+  if (u.soffit) mins*=1.2;
+  if (u.extWash) mins*=1.3;
+  if (pnum(u.gutterM)>0) N.push(`Stated gutter length: ${u.gutterM} m.`);
+  return {items, hours:mins/60, warnings:W, notes:N};
+}
+
+/* ============================================================
+   24. FLAT-PACK & HANDYMAN
+   ============================================================ */
+function newFpItem(key, d){
+  const cat=FLATPACK_ITEMS[key]||FLATPACK_ITEMS.custom;
+  const o={
+    id:uid(), itemKey:key, qty:1, brand:"", condition:"new", instructions:true, partsChecked:false,
+    difficult:false, wallType:"none", floor:0, lift:false, accessHard:false,
+    packaging:true, wallFixings:cat.wall||false, customMins:cat.n, customName:"", matExtra:0, hours:1
+  };
+  if (d) Object.assign(o, JSON.parse(JSON.stringify(d)));
+  return o;
+}
+const FP_FIELDS=[
+ {k:"itemKey",label:"Item",type:"select",opts:Object.entries(FLATPACK_ITEMS).map(([k,v])=>[k,v.label])},
+ {k:"customName",label:"Custom item name",type:"text",showIf:o=>o.itemKey==="custom"},
+ {k:"customMins",label:"Estimated minutes (custom / override)",type:"num",min:0,showIf:o=>o.itemKey==="custom"},
+ {k:"hours",label:"Hours (for general handyman work)",type:"num",min:0,step:.25,showIf:o=>o.itemKey==="handyman"},
+ {k:"qty",label:"Quantity",type:"num",min:1},
+ {k:"brand",label:"Brand / model",type:"text"},
+ {k:"condition",label:"Condition",type:"select",opts:[["new","New in box"],["dismantled","Previously dismantled"]]},
+ {k:"instructions",label:"Instructions available",type:"check"},
+ {k:"partsChecked",label:"Parts checked by customer",type:"check"},
+ {k:"difficult",label:"Expect difficult assembly",type:"check"},
+ {k:"wallType",label:"Wall type (if fixing to wall)",type:"select",opts:[["none","Not wall fixed"],["masonry","Brick / masonry"],["stud","Plasterboard / stud"],["dotdab","Dot & dab"]]},
+ {k:"wallFixings",label:"Wall fixings required",type:"check"},
+ {k:"floor",label:"Floor level (0 = ground)",type:"num",min:0},
+ {k:"lift",label:"Lift available",type:"check",showIf:o=>pnum(o.floor)>0},
+ {k:"accessHard",label:"Difficult access",type:"check"},
+ {k:"packaging",label:"Take away packaging",type:"check"},
+ {k:"matExtra",label:"Extra materials £ (fixings etc.)",type:"num",min:0}
+];
+function calcFlatpack(est){
+  const lb=state.labour, W=[], N=[], items=[];
+  let mins=0, minPriceTotal=0;
+  if (!est.fpItems.length) W.push("No items added to this flat-pack / handyman estimate.");
+  est.fpItems.forEach(fp=>{
+    const cat=FLATPACK_ITEMS[fp.itemKey]||FLATPACK_ITEMS.custom;
+    const qty=Math.max(1,pnum(fp.qty,1));
+    let m;
+    if (fp.itemKey==="handyman") m=pnum(fp.hours,1)*60;
+    else if (fp.itemKey==="custom") m=pnum(fp.customMins,60);
+    else m=fp.difficult? cat.d : cat.n;
+    if (fp.condition==="dismantled") m*=1.25;
+    if (!fp.instructions) m*=1.2;
+    if (fp.wallType==="masonry"&&fp.wallFixings) m+=lb.h_wallFixMasonry;
+    if ((fp.wallType==="stud"||fp.wallType==="dotdab")&&fp.wallFixings) m+=lb.h_wallFixStud;
+    if (pnum(fp.floor)>0&&!fp.lift) m+=pnum(fp.floor)*lb.h_noLiftPerFloor;
+    if (fp.accessHard) m*=1.1;
+    if (fp.packaging) m+=lb.h_packagingDisposal;
+    mins += m*qty;
+    minPriceTotal += cat.min*qty;
+    const name = fp.itemKey==="custom"? (fp.customName||"Custom item") : cat.label;
+    N.push(`${qty} × ${name}: ${Math.round(m)} min each${fp.difficult?" (difficult)":""}.`);
+    const matCost = pnum(fp.matExtra) + (cat.matAllow||0)*(fp.wallFixings?1:0);
+    if (matCost>0) items.push(it(`${name} — fixings & materials`,qty,"item",matCost));
+    if (fp.wallFixings && fp.wallType==="none") W.push(`${name}: wall fixings ticked but no wall type selected.`);
+  });
+  return {items, hours:mins/60, warnings:W, notes:N, minCharge:minPriceTotal};
+}
+
+/* ============================================================
+   25. CUSTOM TIME & MATERIALS
+   ============================================================ */
+function calcCustom(est){
+  const W=[], N=[], items=[];
+  let mins=0;
+  (est.customMats||[]).forEach(m=>{
+    if (!String(m.name||"").trim() && pnum(m.qty)>0) W.push("A custom material line has no name.");
+    if (pnum(m.qty)>0 && pnum(m.price)<=0) W.push(`Custom component "${m.name||"unnamed"}" has no price.`);
+    if (pnum(m.qty)>0) items.push(it(m.name||"Material", pnum(m.qty), m.unit||"each", pnum(m.price)));
+  });
+  (est.customLabour||[]).forEach(l=>{
+    if (pnum(l.hours)>0){ mins+=pnum(l.hours)*60; N.push(`${l.desc||"Labour"}: ${l.hours} man-hours.`); }
+  });
+  if (pnum(est.subcontract)>0) items.push(it("Subcontractor costs",1,"lot",est.subcontract));
+  return {items, hours:mins/60, warnings:W, notes:N};
+}
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   26. CORE ESTIMATE CALCULATION
+   Materials + wastage + handling + labour + travel + waste +
+   equipment + other + contingency = recommended selling price
+   ============================================================ */
+function calcEstimate(est){
+  const s=state.settings;
+  const W=[], N=[], allItems=[];
+  let hours=0, meters=0, areaM2=0, serviceMin=0, sense="";
+
+  /* ---- 1. Service-specific quantities ---- */
+  let results=[];
+  if (est.service==="fencing"||est.service==="decking"){
+    if (!est.sections.length) W.push("No construction sections added yet.");
+    est.sections.forEach(sec=>{
+      const r = est.service==="fencing"? calcFenceSection(sec) : calcDeckSection(sec);
+      r.section=sec; results.push(r);
+    });
+    if (est.service==="fencing" && est.sections.length) hours += state.labour.f_siteSetup/60;
+  } else if (est.service==="pressure"){ results=[calcPressure(est)]; }
+  else if (est.service==="garden"){ results=[calcGarden(est)]; }
+  else if (est.service==="gutter"){ results=[calcGutter(est)]; }
+  else if (est.service==="flatpack"){ results=[calcFlatpack(est)]; }
+  else { results=[calcCustom(est)]; }
+
+  results.forEach(r=>{
+    allItems.push(...r.items);
+    hours += pnum(r.hours);
+    meters += pnum(r.meters);
+    areaM2 += pnum(r.areaM2);
+    W.push(...(r.warnings||[]));
+    N.push(...(r.notes||[]));
+    if (r.minCharge) serviceMin=Math.max(serviceMin,r.minCharge);
+    if (r.sense) sense=r.sense;
+  });
+
+  /* ---- 2. Manual line items ---- */
+  let manualCost=0;
+  (est.manualLines||[]).forEach(l=>{
+    const c=pnum(l.qty)*num(l.unitCost,0);
+    if (c!==0) allItems.push({desc:l.desc||"Manual item",qty:pnum(l.qty),unit:l.unit||"each",
+      unitCost:num(l.unitCost,0),cost:c,kind:l.lineType||"material",internalOnly:!!l.internalOnly,manual:true});
+    if ((l.lineType||"material")==="labourHrs") hours+=pnum(l.qty);
+    else manualCost+=c;
+  });
+
+  /* ---- 3. Cost build-up ---- */
+  const matItems=allItems.filter(x=>x.kind!=="labourHrs");
+  const matDirect = matItems.reduce((t,x)=>t+ (x.kind==="material"? x.cost:0),0);
+  const otherLineCost = allItems.reduce((t,x)=>t+ (x.kind==="other"? x.cost:0),0);
+  const wastage  = matDirect * pnum(s.wastagePct)/100;
+  const handling = matDirect * pnum(s.handlingPct)/100;
+
+  const workers = Math.max(1, pnum(est.workers, s.defaultWorkers));
+  const hoursPerWorker = hours/workers;
+  const labourCharge = hours * pnum(s.sellRate);
+  const labourCost   = hours * pnum(s.costRate);
+
+  const travelHours = pnum(est.travelHours);
+  const travelCharge = travelHours * pnum(s.travelTimeRate);
+  const miles = pnum(est.travelMiles);
+  const chargeableMiles = Math.max(0, miles - pnum(s.localTravelMiles));
+  const mileageCharge = chargeableMiles * pnum(s.mileageRate);
+
+  const waste = pnum(est.wasteCharge);
+  const equip = pnum(est.equipCharge);
+  const other = pnum(est.otherCosts) + manualCost + otherLineCost + num(est.fixedAdd,0);
+
+  let subtotal = matDirect + wastage + handling + labourCharge + travelCharge + mileageCharge + waste + equip + other;
+  if (num(est.pctAdd,0)!==0) subtotal *= 1 + num(est.pctAdd,0)/100;
+  subtotal += num(est.manualAdj,0);
+
+  const contPct = pnum(est.contingencyPct, s.contingencyPct);
+  const contingency = subtotal * contPct/100;
+  let recommendedRaw = subtotal + contingency;
+
+  /* ---- 4. Minimum charges ---- */
+  let minApplied = "";
+  let minCharge = pnum(s.minJob);
+  if (hoursPerWorker >= 3 && hoursPerWorker <= pnum(s.dayHours,7.5)/2 + 1) minCharge = Math.max(minCharge, pnum(s.minHalfDay));
+  if (serviceMin>0) minCharge = Math.max(minCharge, serviceMin);
+  if (recommendedRaw>0 && recommendedRaw < minCharge){
+    W.push(`Calculated price ${money(recommendedRaw)} is below the minimum charge — raised to ${money(minCharge)}.`);
+    recommendedRaw = minCharge; minApplied=`Minimum charge of ${money(minCharge)} applied.`;
+  }
+
+  const recommended = roundPrice(recommendedRaw);
+
+  /* ---- 5. Override ---- */
+  const overridden = est.override!==null && est.override!=="" && isFinite(parseFloat(est.override));
+  const priceEx = overridden? Math.max(0,parseFloat(est.override)) : recommended;
+
+  /* ---- 6. Internal cost / profit ---- */
+  const internalCost = matDirect + wastage + handling
+      + labourCost
+      + travelHours*pnum(s.costRate)*workers
+      + miles*pnum(s.mileageRate)
+      + waste + equip + other;
+  const grossProfit = priceEx - internalCost;
+  const margin = priceEx>0? grossProfit/priceEx*100 : 0;
+
+  /* ---- 7. VAT ---- */
+  const vatRate = s.vatRegistered? pnum(s.vatRate,20) : 0;
+  const vat = priceEx * vatRate/100;
+  const priceInc = priceEx + vat;
+
+  /* ---- 8. Low / normal / high ---- */
+  const low  = roundPrice(Math.max(minCharge, priceEx*(1+num(s.lowAdjPct,-7.5)/100)));
+  const high = roundPrice(priceEx*(1+pnum(s.highAdjPct,12.5)/100));
+
+  /* ---- 9. Warnings ---- */
+  if (hours<=0) W.push("No labour has been included in this estimate.");
+  if ((est.service==="fencing"||est.service==="decking") && matDirect<=0 && est.sections.length)
+    W.push("Material cost is zero — check that prices are entered for the main components.");
+  if (priceEx>0 && priceEx < internalCost)
+    W.push(`Selling price ${money(priceEx)} is BELOW estimated internal cost ${money(internalCost)} — you would lose money.`);
+  else if (priceEx>0 && margin < 15)
+    W.push(`Gross margin ${margin.toFixed(1)}% is unusually low (under 15%).`);
+  if (overridden && recommended>0 && priceEx < recommended*0.8)
+    W.push(`Override is more than 20% below the recommended price of ${money(recommended)}.`);
+  const matMissing = matItems.filter(x=>x.kind==="material" && x.qty>0 && x.unitCost<=0 && !x.manual);
+  if (matMissing.length) W.push(`Missing prices: ${matMissing.slice(0,4).map(x=>x.desc).join("; ")}${matMissing.length>4?"…":""}`);
+
+  const deposit = priceInc * pnum(est.depositPct,s.depositPct)/100;
+
+  return {items:allItems, warnings:[...new Set(W)], notes:N, results,
+    matDirect, wastage, handling, hours, hoursPerWorker, workers,
+    labourCharge, labourCost, travelCharge, mileageCharge, chargeableMiles,
+    waste, equip, other, subtotal, contPct, contingency,
+    recommended, recommendedRaw, overridden, priceEx, vat, vatRate, priceInc,
+    internalCost, grossProfit, margin, low, high, deposit,
+    meters, areaM2, minApplied, sense,
+    perM: meters>0? priceEx/meters : 0,
+    perM2: areaM2>0? priceEx/areaM2 : 0,
+    days: hoursPerWorker / Math.max(1,pnum(s.dayHours,7.5))
+  };
+}
+
+/* ============================================================
+   27. SUMMARY PANEL
+   ============================================================ */
+function sumLine(lbl,val,cls){ return `<div class="sumline ${cls||""}"><span class="lbl">${lbl}</span><span class="val">${val}</span></div>`; }
+function renderSummaryPanel(){
+  const c=currentCalc, s=state.settings, e=currentEst;
+  if (!c) return;
+  let h=`<div class="card"><h2>Calculation summary</h2>`;
+  h+=sumLine("Direct materials",money(c.matDirect));
+  h+=sumLine(`Wastage (${pnum(s.wastagePct)}%)`,money(c.wastage));
+  h+=sumLine(`Handling (${pnum(s.handlingPct)}%)`,money(c.handling));
+  h+=sumLine("Labour hours (total)",c.hours.toFixed(1)+" h");
+  h+=sumLine(`Per worker (${c.workers})`,c.hoursPerWorker.toFixed(1)+" h ≈ "+c.days.toFixed(1)+" days");
+  h+=sumLine(`Labour @ ${money(s.sellRate)}/h`,money(c.labourCharge));
+  h+=sumLine("Travel time",money(c.travelCharge));
+  h+=sumLine(`Mileage (${c.chargeableMiles.toFixed(0)} chargeable mi)`,money(c.mileageCharge));
+  h+=sumLine("Waste disposal",money(c.waste));
+  h+=sumLine("Equipment / hire",money(c.equip));
+  h+=sumLine("Other costs",money(c.other));
+  if (num(e.manualAdj,0)!==0) h+=sumLine("Manual adjustment",money(num(e.manualAdj,0)));
+  h+=sumLine("Subtotal",money(c.subtotal),"sub");
+  h+=sumLine(`Contingency (${c.contPct}%)`,money(c.contingency));
+  h+=sumLine("Recommended (ex VAT)",money(c.recommended),"sub");
+  if (c.overridden) h+=sumLine("Override (ex VAT)",money(c.priceEx));
+  if (s.vatRegistered) h+=sumLine(`VAT @ ${c.vatRate}%`,money(c.vat));
+  h+=sumLine("Customer total",money(c.priceInc),"total");
+  h+=sumLine(`Deposit (${pnum(e.depositPct)}%)`,money(c.deposit));
+  h+=`<hr style="border:0;border-top:1px dashed var(--line);margin:.5rem 0">`;
+  h+=sumLine("Internal cost",money(c.internalCost));
+  h+=sumLine("Gross profit",money(c.grossProfit),c.grossProfit<0?"neg":"");
+  h+=sumLine("Gross margin",c.margin.toFixed(1)+"%",c.margin<15?"neg":"");
+  if (c.meters>0) h+=sumLine("Effective £/metre",money(c.perM));
+  if (c.areaM2>0) h+=sumLine("Effective £/m²",money(c.perM2));
+  if (s.showLNH){
+    h+=`<div class="lnh">
+      <div class="lnhbox"><div class="l">Low</div><div class="v">${money0(c.low)}</div></div>
+      <div class="lnhbox main"><div class="l">Normal</div><div class="v">${money0(c.priceEx)}</div></div>
+      <div class="lnhbox"><div class="l">High</div><div class="v">${money0(c.high)}</div></div></div>
+    <div class="muted small" style="margin-top:.3rem">Low/high are options for negotiation — the normal price is the recommendation.</div>`;
+  }
+  if (c.minApplied) h+=`<div class="muted small" style="margin-top:.3rem">${esc(c.minApplied)}</div>`;
+  if (c.sense) h+=`<div class="sensecheck">${esc(c.sense)}</div>`;
+  h+=`<div class="field" style="margin-top:.7rem"><label>Override selling price £ ex VAT (blank = use recommended)</label>
+    <input type="number" inputmode="decimal" min="0" step="any" id="ovrPrice" value="${c.overridden?esc(String(currentEst.override)):""}">
+    </div>`;
+  h+=`</div>`;
+  $("#estSummaryPanel").innerHTML=h;
+  $("#ovrPrice").addEventListener("input",ev=>{
+    const v=ev.target.value;
+    currentEst.override = v===""? null : Math.max(0,num(v,0));
+    recalc(false);
+  });
+}
+function renderWarnings(){
+  const c=currentCalc;
+  const host=$("#estWarnings");
+  if (!c || !c.warnings.length){ host.innerHTML=c&&currentEst? `` : ""; return; }
+  host.innerHTML=`<div class="warnbox"><strong>Check before sending:</strong><ul>${c.warnings.map(w=>`<li>${esc(w)}</li>`).join("")}</ul></div>`;
+}
+
+/* ============================================================
+   28. "HOW THIS ESTIMATE WAS CALCULATED"
+   ============================================================ */
+function renderBreakdown(){
+  const c=currentCalc, s=state.settings;
+  const host=$("#calcBreakdown"); if(!host||!c) return;
+  const matRows=c.items.filter(x=>x.kind==="material"||x.kind==="other").map(x=>
+    `<tr><td>${esc(x.desc)}</td><td class="num">${(+x.qty.toFixed(2))}</td><td>${esc(x.unit)}</td>
+     <td class="num">${money(x.unitCost)}</td><td class="num">${money(x.cost)}</td></tr>`).join("");
+  host.innerHTML=`
+   <p class="small">Every price is built from your own costs — never a flat rate per metre.</p>
+   ${c.notes.length?`<h3>Quantity workings</h3><ul class="small">${c.notes.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:""}
+   <h3>Materials (${money(c.matDirect)} direct)</h3>
+   <div class="tblwrap"><table><thead><tr><th>Item</th><th class="num">Qty</th><th>Unit</th><th class="num">Unit £</th><th class="num">Total £</th></tr></thead>
+   <tbody>${matRows||`<tr><td colspan="5" class="muted">No materials</td></tr>`}</tbody></table></div>
+   <ul class="small" style="margin:.6rem 0 0 1.1rem">
+    <li>Wastage: ${money(c.matDirect)} × ${pnum(s.wastagePct)}% = <strong>${money(c.wastage)}</strong></li>
+    <li>Handling / collection: ${money(c.matDirect)} × ${pnum(s.handlingPct)}% = <strong>${money(c.handling)}</strong></li>
+    <li>Labour: ${c.hours.toFixed(2)} man-hours × ${money(s.sellRate)}/h = <strong>${money(c.labourCharge)}</strong>
+        (internal cost ${c.hours.toFixed(2)} × ${money(s.costRate)} = ${money(c.labourCost)})</li>
+    <li>Crew: ${c.workers} worker(s) → ${c.hoursPerWorker.toFixed(1)} h each ≈ ${c.days.toFixed(1)} working day(s) of ${pnum(s.dayHours)} h</li>
+    <li>Travel: ${pnum(currentEst.travelHours)} h × ${money(s.travelTimeRate)} = ${money(c.travelCharge)};
+        mileage ${c.chargeableMiles.toFixed(0)} mi (after ${pnum(s.localTravelMiles)} mi free) × ${money(s.mileageRate)} = ${money(c.mileageCharge)}</li>
+    <li>Waste disposal ${money(c.waste)}; equipment ${money(c.equip)}; other ${money(c.other)}</li>
+    <li>Contingency: subtotal ${money(c.subtotal)} × ${c.contPct}% = <strong>${money(c.contingency)}</strong></li>
+    <li>Recommended price: ${money(c.recommendedRaw)} rounded to nearest £${pnum(s.rounding)} = <strong>${money(c.recommended)}</strong>${c.overridden?` — manually overridden to <strong>${money(c.priceEx)}</strong>`:""}</li>
+    ${s.vatRegistered?`<li>VAT: ${money(c.priceEx)} × ${c.vatRate}% = ${money(c.vat)} → customer total <strong>${money(c.priceInc)}</strong></li>`:"<li>Not VAT registered — no VAT added.</li>"}
+    <li>Profit: ${money(c.priceEx)} − internal cost ${money(c.internalCost)} = <strong>${money(c.grossProfit)}</strong> (${c.margin.toFixed(1)}% margin)</li>
+   </ul>`;
+}
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   29. ESTIMATE EDITOR UI
+   ============================================================ */
+const EST_DETAIL_FIELDS=[
+ {k:"number",label:"Estimate number",type:"text"},
+ {k:"date",label:"Estimate date",type:"date"},
+ {k:"status",label:"Status",type:"select",opts:[["draft","Draft"],["sent","Sent"],["accepted","Accepted"],["declined","Declined"],["completed","Completed"]]},
+ {k:"title",label:"Job title",type:"text"},
+ {k:"startDate",label:"Estimated start date",type:"date"},
+ {k:"validityDays",label:"Estimate validity (days)",type:"num",min:1},
+ {k:"depositPct",label:"Deposit required %",type:"num",min:0,max:100}
+];
+const CUST_FIELDS=[
+ {k:"name",label:"Customer name",type:"text"},
+ {k:"phone",label:"Phone number",type:"text"},
+ {k:"email",label:"Email",type:"text"},
+ {k:"address",label:"Customer address",type:"textarea"}
+];
+const SITE_FIELDS=[
+ {k:"jobLocation",label:"Job location (if different from address)",type:"text"},
+ {k:"workers",label:"Number of workers",type:"num",min:1,max:20},
+ {k:"travelMiles",label:"Travel distance (miles, round trip)",type:"num",min:0},
+ {k:"travelHours",label:"Travel time (hours, round trip)",type:"num",min:0,step:.25},
+ {k:"wasteCharge",label:"Waste disposal £",type:"num",min:0},
+ {k:"equipCharge",label:"Equipment / hire £",type:"num",min:0},
+ {k:"otherCosts",label:"Other costs £",type:"num",min:0},
+ {k:"otherLabel",label:"Other costs description",type:"text"},
+ {k:"contingencyPct",label:"Contingency %",type:"num",min:0,max:100},
+ {k:"manualAdj",label:"Manual addition / deduction £ (±)",type:"num"},
+ {k:"manualAdjNote",label:"Adjustment reason",type:"text"},
+ {k:"notesCustomer",label:"Customer notes (shown on quote)",type:"textarea"},
+ {k:"notesInternal",label:"Internal notes (never shown)",type:"textarea"}
+];
+const QUOTE_FIELDS=[
+ {k:"scope",label:"Scope of work (blank = generated automatically)",type:"textarea"},
+ {k:"inclusions",label:"Included items",type:"textarea"},
+ {k:"exclusions",label:"Exclusions",type:"textarea"},
+ {k:"responsibilities",label:"Customer responsibilities",type:"textarea"},
+ {k:"waste",label:"Waste arrangements",type:"textarea"},
+ {k:"accessReq",label:"Access requirements",type:"textarea"},
+ {k:"paymentTerms",label:"Payment terms",type:"textarea"},
+ {k:"additionalTerms",label:"Additional-work / unforeseen conditions terms",type:"textarea"}
+];
+
+function renderEstimateEditor(){
+  const e=currentEst;
+  if (!e){ $("#estFormCol").innerHTML=`<div class="card"><p>No estimate open. Start one from the dashboard.</p></div>`; $("#estSummaryPanel").innerHTML=""; $("#estWarnings").innerHTML=""; return; }
+  const col=$("#estFormCol");
+  col.innerHTML=`
+   <div class="card"><h2>${esc(SERVICE_LABELS[e.service]||"Estimate")} — ${esc(e.number)}</h2>
+     <div id="fDetails"></div><h3>Customer</h3><div id="fCustomer"></div></div>
+   <div class="card"><h2 id="svcCardTitle">Job details</h2><div id="fService"></div></div>
+   <div class="card"><details open class="plain"><summary>Site, travel &amp; extras</summary><div class="dbody"><div id="fSite"></div></div></details></div>
+   <div class="card"><details class="plain"><summary>Manual line items</summary><div class="dbody">
+     <p class="muted small">Add anything the calculators don't cover. "Labour (hours)" lines add man-hours at your labour rates.</p>
+     <div id="fManual"></div></div></details></div>
+   <div class="card"><details class="plain"><summary>Quote wording</summary><div class="dbody"><div id="fQuote"></div></div></details></div>
+   <div class="card"><details class="plain" id="bdWrap"><summary>How this estimate was calculated</summary><div class="dbody" id="calcBreakdown"></div></details></div>
+   <div class="card"><details class="plain" id="qpWrap"><summary>Customer-facing quote preview</summary><div class="dbody"><div id="quotePreview"></div></div></details></div>`;
+  renderFields($("#fDetails"), EST_DETAIL_FIELDS, e, ()=>recalc(false), "g3");
+  renderFields($("#fCustomer"), CUST_FIELDS, e.customer, ()=>recalc(false), "g3");
+  renderFields($("#fSite"), SITE_FIELDS, e, ()=>recalc(false), "g3");
+  renderFields($("#fQuote"), QUOTE_FIELDS, e.quote, ()=>recalc(false), "g2");
+  renderServiceEditor();
+  renderManualLines();
+  recalc(false);
+}
+
+/* ---- service-specific editors ---- */
+function renderServiceEditor(){
+  const e=currentEst, host=$("#fService");
+  $("#svcCardTitle").textContent = (SERVICE_LABELS[e.service]||"Job") + " details";
+  if (e.service==="fencing"||e.service==="decking"){
+    let h="";
+    e.sections.forEach((sec,i)=>{
+      const typeName = e.service==="decking"? "Deck section" :
+        (FENCE_TYPES.find(t=>t[0]===sec.stype)?.[1]||sec.stype);
+      h+=`<div class="secblock" data-si="${i}">
+        <div class="sechead"><h3>${i+1}. ${esc(sec.name||typeName)}</h3>
+          <button class="btn small" data-secact="dup">⧉ Duplicate</button>
+          <button class="btn small danger" data-secact="del">✕ Remove</button></div>
+        <div class="secfields"></div>
+        <div class="secout" id="secout_${i}"></div>
+      </div>`;
+    });
+    if (e.service==="fencing"){
+      h+=`<div class="toolbar"><label style="margin:0" class="small">Add section:</label>
+        <select id="addSecType" style="max-width:320px">${FENCE_TYPES.map(t=>`<option value="${t[0]}">${esc(t[1])}</option>`).join("")}</select>
+        <button class="btn primary" id="btnAddSec">+ Add fence section</button>
+        <select id="addSecPreset" style="max-width:260px"><option value="">…or add from preset</option>
+          ${state.presets.filter(p=>p.service==="fencing").map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></div>`;
+    } else {
+      h+=`<div class="toolbar"><button class="btn primary" id="btnAddSec">+ Add deck section</button>
+        <select id="addSecPreset" style="max-width:260px"><option value="">…or add from preset</option>
+          ${state.presets.filter(p=>p.service==="decking").map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></div>`;
+    }
+    host.innerHTML=h;
+    e.sections.forEach((sec,i)=>{
+      const block=host.querySelector(`.secblock[data-si="${i}"] .secfields`);
+      const defs = e.service==="fencing"? fenceFieldsFor(sec.stype) : deckFields();
+      renderFields(block, defs, sec, (k)=>{
+        // structural fields require re-render for showIf visibility
+        if (["heightFt","priceBasis","boardPriceBasis","subframe","madeOnSite","postCaps","cappingReq","gravelBoards","trellisReq","removeExisting","steps","balustradeM","chem","resand","seal","fascia","gateStyle","material","supportType","membrane"].includes(k)){
+          renderServiceEditor();
+        }
+        recalc(true);
+      }, "g3");
+      block.parentElement.querySelector('[data-secact="del"]').onclick=()=>{
+        confirmDlg("Remove section","Remove this section from the estimate?",()=>{
+          e.sections.splice(i,1); renderServiceEditor(); recalc(false);
+        },"Remove");
+      };
+      block.parentElement.querySelector('[data-secact="dup"]').onclick=()=>{
+        const c=JSON.parse(JSON.stringify(sec)); c.id=uid(); c.name=(sec.name||"Section")+" (copy)";
+        e.sections.splice(i+1,0,c); renderServiceEditor(); recalc(false);
+      };
+    });
+    const addBtn=$("#btnAddSec");
+    if (addBtn) addBtn.onclick=()=>{
+      if (e.service==="fencing") e.sections.push(newFenceSection($("#addSecType").value));
+      else e.sections.push(newDeckSection());
+      renderServiceEditor(); recalc(false);
+    };
+    const pSel=$("#addSecPreset");
+    if (pSel) pSel.onchange=()=>{
+      const p=state.presets.find(x=>x.id===pSel.value); if(!p) return;
+      if (e.service==="fencing") e.sections.push(newFenceSection(p.secType||"slatted", p.defaults));
+      else e.sections.push(newDeckSection(p.defaults));
+      renderServiceEditor(); recalc(false);
+      toast("Preset section added — enter the dimensions");
+    };
+  }
+  else if (e.service==="pressure"){ renderFields(host, PW_FIELDS, e.pw, ()=>{recalcMaybeRedraw(host,PW_FIELDS,e.pw);}, "g3"); }
+  else if (e.service==="garden"){ renderFields(host, GARDEN_FIELDS, e.garden, ()=>{recalcMaybeRedraw(host,GARDEN_FIELDS,e.garden);}, "g3"); }
+  else if (e.service==="gutter"){ renderFields(host, GUTTER_FIELDS, e.gutter, ()=>{recalcMaybeRedraw(host,GUTTER_FIELDS,e.gutter);}, "g3"); }
+  else if (e.service==="flatpack"){
+    let h="";
+    e.fpItems.forEach((fp,i)=>{
+      const cat=FLATPACK_ITEMS[fp.itemKey]||FLATPACK_ITEMS.custom;
+      h+=`<div class="secblock" data-fi="${i}">
+        <div class="sechead"><h3>${i+1}. ${esc(fp.itemKey==="custom"?(fp.customName||"Custom item"):cat.label)}</h3>
+        <button class="btn small danger" data-fpact="del">✕ Remove</button></div>
+        <div class="fpfields"></div></div>`;
+    });
+    h+=`<div class="toolbar"><button class="btn primary" id="btnAddFp">+ Add item</button></div>`;
+    host.innerHTML=h;
+    e.fpItems.forEach((fp,i)=>{
+      const block=host.querySelector(`.secblock[data-fi="${i}"] .fpfields`);
+      renderFields(block, FP_FIELDS, fp, (k)=>{
+        if (["itemKey","wallType","floor"].includes(k)) renderServiceEditor();
+        recalc(true);
+      }, "g3");
+      block.parentElement.querySelector('[data-fpact="del"]').onclick=()=>{
+        e.fpItems.splice(i,1); renderServiceEditor(); recalc(false);
+      };
+    });
+    $("#btnAddFp").onclick=()=>{ e.fpItems.push(newFpItem("wardrobe_small")); renderServiceEditor(); recalc(false); };
+  }
+  else { /* custom time & materials */
+    host.innerHTML=`
+      <h3>Materials</h3><div class="tblwrap"><table id="cmTbl"><thead>
+      <tr><th>Material</th><th style="width:90px">Qty</th><th style="width:110px">Unit</th><th style="width:110px">Unit £</th><th class="num">Total</th><th style="width:44px"></th></tr></thead><tbody></tbody></table></div>
+      <div class="toolbar" style="margin-top:.5rem"><button class="btn small" id="btnAddCm">+ Material</button>
+        <select id="cmFromDb" style="max-width:280px"><option value="">…from material database</option>
+        ${state.materials.filter(m=>m.active!==false).map(m=>`<option value="${m.id}">${esc(m.name)} — ${money(pnum(m.priceEx)/Math.max(1,pnum(m.pack,1)))}</option>`).join("")}</select></div>
+      <h3>Labour</h3><div class="tblwrap"><table id="clTbl"><thead>
+      <tr><th>Description</th><th style="width:120px">Man-hours</th><th style="width:44px"></th></tr></thead><tbody></tbody></table></div>
+      <div class="toolbar" style="margin-top:.5rem"><button class="btn small" id="btnAddCl">+ Labour line</button></div>
+      <div class="grid g3">
+        <div class="field"><label>Subcontractor costs £</label><input type="number" min="0" step="any" id="cSub" value="${pnum(currentEst.subcontract)}"></div>
+        <div class="field"><label>Fixed addition £</label><input type="number" step="any" id="cFixed" value="${pnum(currentEst.fixedAdd)}"></div>
+        <div class="field"><label>Percentage addition %</label><input type="number" step="any" id="cPct" value="${pnum(currentEst.pctAdd)}"></div>
+      </div>`;
+    drawCustomTables();
+    $("#btnAddCm").onclick=()=>{ e.customMats.push({name:"",qty:1,unit:"each",price:0}); drawCustomTables(); recalc(false); };
+    $("#cmFromDb").onchange=ev=>{
+      const m=state.materials.find(x=>x.id===ev.target.value); if(!m) return;
+      e.customMats.push({name:m.name,qty:1,unit:m.unit,price:pnum(m.priceEx)/Math.max(1,pnum(m.pack,1))});
+      ev.target.value=""; drawCustomTables(); recalc(false);
+    };
+    $("#btnAddCl").onclick=()=>{ e.customLabour.push({desc:"",hours:1}); drawCustomTables(); recalc(false); };
+    $("#cSub").oninput=ev=>{ e.subcontract=pnum(ev.target.value); recalc(true); };
+    $("#cFixed").oninput=ev=>{ e.fixedAdd=num(ev.target.value,0); recalc(true); };
+    $("#cPct").oninput=ev=>{ e.pctAdd=num(ev.target.value,0); recalc(true); };
+  }
+}
+function recalcMaybeRedraw(host, defs, obj){
+  // redraw if any showIf field might toggle
+  renderFields(host, defs, obj, ()=>{recalcMaybeRedraw(host,defs,obj);}, "g3");
+  recalc(true);
+}
+function drawCustomTables(){
+  const e=currentEst;
+  const mb=$("#cmTbl tbody");
+  mb.innerHTML=e.customMats.map((m,i)=>`<tr>
+    <td><input data-cm="${i}" data-f="name" value="${esc(m.name)}" placeholder="Material name"></td>
+    <td><input data-cm="${i}" data-f="qty" type="number" min="0" step="any" value="${m.qty}"></td>
+    <td><input data-cm="${i}" data-f="unit" value="${esc(m.unit)}"></td>
+    <td><input data-cm="${i}" data-f="price" type="number" min="0" step="any" value="${m.price}"></td>
+    <td class="num">${money(pnum(m.qty)*pnum(m.price))}</td>
+    <td><button class="btn small danger" data-cmdel="${i}">✕</button></td></tr>`).join("")
+    ||`<tr><td colspan="6" class="muted">No materials yet.</td></tr>`;
+  const lbody=$("#clTbl tbody");
+  lbody.innerHTML=e.customLabour.map((l,i)=>`<tr>
+    <td><input data-cl="${i}" data-f="desc" value="${esc(l.desc)}" placeholder="e.g. First fix"></td>
+    <td><input data-cl="${i}" data-f="hours" type="number" min="0" step=".25" value="${l.hours}"></td>
+    <td><button class="btn small danger" data-cldel="${i}">✕</button></td></tr>`).join("")
+    ||`<tr><td colspan="3" class="muted">No labour lines yet.</td></tr>`;
+  $$("#cmTbl input").forEach(inp=>inp.oninput=()=>{
+    const m=e.customMats[+inp.dataset.cm]; if(!m)return;
+    m[inp.dataset.f]= inp.type==="number"? pnum(inp.value) : inp.value;
+    recalc(true);
+    const row=inp.closest("tr"); row.cells[4].textContent=money(pnum(m.qty)*pnum(m.price));
+  });
+  $$("#clTbl input").forEach(inp=>inp.oninput=()=>{
+    const l=e.customLabour[+inp.dataset.cl]; if(!l)return;
+    l[inp.dataset.f]= inp.type==="number"? pnum(inp.value) : inp.value;
+    recalc(true);
+  });
+  $$("#cmTbl [data-cmdel]").forEach(b=>b.onclick=()=>{ e.customMats.splice(+b.dataset.cmdel,1); drawCustomTables(); recalc(false); });
+  $$("#clTbl [data-cldel]").forEach(b=>b.onclick=()=>{ e.customLabour.splice(+b.dataset.cldel,1); drawCustomTables(); recalc(false); });
+}
+
+/* ---- manual line items ---- */
+function renderManualLines(){
+  const e=currentEst, host=$("#fManual");
+  host.innerHTML=`<div class="tblwrap"><table id="mlTbl"><thead>
+   <tr><th>Description</th><th style="width:110px">Type</th><th style="width:80px">Qty</th><th style="width:90px">Unit</th>
+   <th style="width:100px">Unit £</th><th class="num">Total</th><th style="width:90px">Internal only</th><th style="width:44px"></th></tr></thead>
+   <tbody>${e.manualLines.map((l,i)=>`<tr>
+     <td><input data-ml="${i}" data-f="desc" value="${esc(l.desc||"")}"></td>
+     <td><select data-ml="${i}" data-f="lineType">
+       <option value="material" ${l.lineType!=="labourHrs"&&l.lineType!=="other"?"selected":""}>Material</option>
+       <option value="labourHrs" ${l.lineType==="labourHrs"?"selected":""}>Labour (hours)</option>
+       <option value="other" ${l.lineType==="other"?"selected":""}>Other cost</option></select></td>
+     <td><input data-ml="${i}" data-f="qty" type="number" min="0" step="any" value="${l.qty}"></td>
+     <td><input data-ml="${i}" data-f="unit" value="${esc(l.unit||"")}"></td>
+     <td><input data-ml="${i}" data-f="unitCost" type="number" step="any" value="${l.unitCost}" ${l.lineType==="labourHrs"?"disabled":""}></td>
+     <td class="num">${l.lineType==="labourHrs"? (pnum(l.qty)+" h") : money(pnum(l.qty)*num(l.unitCost,0))}</td>
+     <td style="text-align:center"><input type="checkbox" data-ml="${i}" data-f="internalOnly" ${l.internalOnly?"checked":""}></td>
+     <td><button class="btn small danger" data-mldel="${i}">✕</button></td></tr>`).join("")
+     ||`<tr><td colspan="8" class="muted">No manual lines.</td></tr>`}</tbody></table></div>
+   <div class="toolbar" style="margin-top:.5rem"><button class="btn small" id="btnAddMl">+ Add manual line</button></div>`;
+  $$("#mlTbl [data-ml]").forEach(inp=>{
+    inp.addEventListener(inp.tagName==="SELECT"||inp.type==="checkbox"?"change":"input",()=>{
+      const l=e.manualLines[+inp.dataset.ml]; if(!l)return;
+      const f=inp.dataset.f;
+      if (inp.type==="checkbox") l[f]=inp.checked;
+      else if (inp.type==="number") l[f]=num(inp.value,0);
+      else l[f]=inp.value;
+      if (f==="lineType"){ renderManualLines(); }
+      recalc(true);
+    });
+  });
+  $$("#mlTbl [data-mldel]").forEach(b=>b.onclick=()=>{ e.manualLines.splice(+b.dataset.mldel,1); renderManualLines(); recalc(false); });
+  $("#btnAddMl").onclick=()=>{ e.manualLines.push({desc:"",lineType:"material",qty:1,unit:"each",unitCost:0,internalOnly:false}); renderManualLines(); recalc(false); };
+}
+
+/* ---- recalc: recompute + refresh outputs (not the input forms) ---- */
+function recalc(light){
+  if (!currentEst) return;
+  currentCalc = calcEstimate(currentEst);
+  renderSummaryPanel();
+  renderWarnings();
+  renderBreakdown();
+  renderSectionOutputs();
+  if ($("#qpWrap")?.open) renderQuotePreview();
+}
+function renderSectionOutputs(){
+  const e=currentEst; if(!e||!currentCalc) return;
+  if (e.service!=="fencing"&&e.service!=="decking") return;
+  currentCalc.results.forEach((r,i)=>{
+    const host=$("#secout_"+i); if(!host) return;
+    const cost=r.items.reduce((t,x)=>t+x.cost,0);
+    host.innerHTML=`<strong>Section quantities:</strong> ${r.items.length? r.items.map(x=>`${x.desc.replace(/^.*?: /,"")} × ${+x.qty.toFixed(2)}`).join(" · ") : "none yet"}
+     <br><strong>Materials:</strong> ${money(cost)} · <strong>Labour:</strong> ${r.hours.toFixed(1)} man-hours
+     ${r.notes&&r.notes.length?`<br><span class="muted">${r.notes.map(esc).join(" ")}</span>`:""}`;
+  });
+}
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   30. CUSTOMER-FACING QUOTE
+   ============================================================ */
+function autoScope(est, c){
+  const s=[];
+  if (est.service==="fencing"){
+    est.sections.forEach(sec=>{
+      if (sec.stype==="gate"){
+        s.push(`Supply and installation of ${pnum(sec.gateQty,1)} × ${sec.gateDouble?"double":"single"} ${({hslat:"horizontal slat",vslat:"vertical slat",feather:"feather-edge",panel:"panel-style",composite:"composite",picket:"picket",ready:"ready-made",customgate:"custom"})[sec.gateStyle]||""} gate (${pnum(sec.gateW,0.9)} m × ${pnum(sec.gateH,1.8)} m) including posts, hinges and furniture.`);
+        return;
+      }
+      if (sec.stype==="customfence"){ if(sec.desc) s.push(sec.desc); return; }
+      const typeName={slatted:(sec.orientation==="vertical"?"vertical":"horizontal")+(sec.doubleSided?" double-sided":"")+" slatted fencing",
+        feather:(sec.featherStyle==="closeboard"?"closeboard":"feather-edge")+" fencing",
+        panel:({lap:"lap panel",closeboard:"closeboard panel",decorative:"decorative panel",trellistop:"trellis-top panel",compositepanel:"composite panel",custompanel:"panel"})[sec.panelType]+" fencing",
+        composite:"composite fencing", picket:"picket fencing", postrail:"post-and-rail fencing"}[sec.stype]||"fencing";
+      const hgt = sec.heightFt==="custom"? `${pnum(sec.customHeightM,1.8)} m high` : `${sec.heightFt} ft`;
+      const removal = pnum(sec.removeFenceM)>0? "Removal of the existing fencing and waste disposal are included." : "Existing fencing removal is not included.";
+      s.push(`Supply and installation of approximately ${pnum(sec.lengthM)} metres of ${hgt} ${typeName}, including posts, rails, boards or slats, fixings and associated installation materials. ${removal}`);
+    });
+  } else if (est.service==="decking"){
+    est.sections.forEach(sec=>{
+      const area = pnum(sec.areaOverride)>0? pnum(sec.areaOverride) : pnum(sec.lengthM)*pnum(sec.widthM);
+      const matName={softwood:"treated softwood",hardwood:"hardwood",composite:"composite",premiumcomposite:"premium composite",millboard:"Millboard-style",customboard:""}[sec.material]||"";
+      const feats=[];
+      if (pnum(sec.steps)>0) feats.push(`${sec.steps} steps`);
+      if (pnum(sec.balustradeM)>0) feats.push("balustrade");
+      if (sec.border) feats.push("picture-frame border");
+      if (sec.fascia) feats.push("fascia");
+      if (sec.treatment) feats.push("finishing treatment");
+      s.push(`Supply and installation of approximately ${area.toFixed(1)} square metres of ${matName} decking, including the required subframe, boards, fixings and associated installation materials.${feats.length?` The price includes ${feats.join(", ")}.`:""}`);
+    });
+  } else if (est.service==="pressure"){
+    const pw=est.pw;
+    const surf={drive:"driveway",patio:"patio",path:"path",decking:"decking",wall:"walls",block:"block paving",concrete:"concrete",stone:"natural stone",porcelain:"porcelain",tarmac:"tarmac",customsurface:"the agreed surface"}[pw.surface]||"the surface";
+    const extras=[];
+    if (pw.chem) extras.push("chemical treatment");
+    if (pw.resand) extras.push("re-sanding of joints");
+    if (pw.seal) extras.push("sealing");
+    if (pw.weeds) extras.push("weed removal");
+    if (pnum(pw.oilStains)>0) extras.push("oil stain treatment");
+    s.push(`Pressure washing of approximately ${pnum(pw.areaM2)} square metres of ${surf}${extras.length?`, including ${extras.join(", ")}`:""}. All waste water and debris will be managed responsibly.`);
+  } else if (est.service==="garden"){
+    const g=est.garden;
+    const bits=["Garden maintenance visit including grass cutting"];
+    if (pnum(g.edgingM)>0) bits.push("lawn edging");
+    if (g.strimming) bits.push("strimming");
+    if (pnum(g.hedgeM)>0) bits.push(`hedge trimming (~${g.hedgeM} m)`);
+    if (pnum(g.shrubHrs)>0) bits.push("shrub work");
+    if (pnum(g.weedHrs)>0) bits.push("weeding");
+    if (g.clearance) bits.push("garden clearance");
+    s.push(bits.join(", ")+`. ${g.collect?"Grass and green waste will be collected.":"Cuttings will be left on site."}`);
+  } else if (est.service==="gutter"){
+    const u=est.gutter;
+    const elev={front:"front elevation only",frontback:"front and back elevations",all:"all elevations"}[u.elevations];
+    s.push(`Gutter cleaning of the ${({bungalow:"bungalow",terrace:"terraced property",semi:"semi-detached property",detached:"detached property",commercial:"commercial property"})[u.propertyType]} (${elev})${u.method==="vac"?" using a gutter vacuum system":""}${pnum(u.downpipes)>0?`, including clearing ${u.downpipes} downpipes`:""}${u.photos?". Before and after photos provided":""}.`);
+  } else if (est.service==="flatpack"){
+    const names=est.fpItems.map(fp=>{
+      const cat=FLATPACK_ITEMS[fp.itemKey]||FLATPACK_ITEMS.custom;
+      return `${pnum(fp.qty,1)} × ${fp.itemKey==="custom"?(fp.customName||"item"):cat.label}${fp.brand?` (${fp.brand})`:""}`;
+    });
+    s.push(`Assembly / installation of: ${names.join("; ")}.${est.fpItems.some(f=>f.packaging)?" Packaging will be removed and disposed of.":""}`);
+  } else {
+    s.push(est.title? `${est.title} — carried out on a time-and-materials basis as discussed.` : "Works carried out as discussed and itemised below.");
+  }
+  return s.join("\n\n");
+}
+function quoteData(est){
+  const c = calcEstimate(est);
+  const q = est.quote||{};
+  return {c,
+    scope: (q.scope&&q.scope.trim())? q.scope : autoScope(est,c),
+    inclusions:q.inclusions||"", exclusions:q.exclusions||"",
+    responsibilities:q.responsibilities||"", waste:q.waste||"", accessReq:q.accessReq||"",
+    paymentTerms:q.paymentTerms||state.settings.paymentTerms,
+    additionalTerms:q.additionalTerms||state.settings.unforeseenClause};
+}
+function renderQuotePreview(){
+  const est=currentEst; if(!est) return;
+  const s=state.settings, qd=quoteData(est), c=qd.c;
+  const secHTML=(title,body)=> body&&body.trim()? `<div class="qsec"><h4>${esc(title)}</h4><p style="white-space:pre-wrap">${esc(body)}</p></div>`:"";
+  $("#quotePreview").innerHTML=`
+    <h2>${esc(s.companyName)}</h2>
+    <p class="small"><strong>Estimate ${esc(est.number)}</strong> · ${ukDate(est.date)} · Valid for ${pnum(est.validityDays,30)} days</p>
+    <p class="small">${esc(est.customer.name)}${est.customer.address?`<br>${esc(est.customer.address).replace(/\n/g,"<br>")}`:""}
+      ${est.jobLocation?`<br>Job address: ${esc(est.jobLocation)}`:""}</p>
+    ${est.title?`<p><strong>${esc(est.title)}</strong></p>`:""}
+    ${secHTML("Scope of work",qd.scope)}
+    ${secHTML("Included",qd.inclusions)}
+    ${secHTML("Exclusions",qd.exclusions)}
+    ${secHTML("Customer responsibilities",qd.responsibilities)}
+    ${secHTML("Waste arrangements",qd.waste)}
+    ${secHTML("Access requirements",qd.accessReq)}
+    ${est.notesCustomer?secHTML("Notes",est.notesCustomer):""}
+    <table style="max-width:340px;margin-left:auto"><tbody>
+      <tr><td>Price (excluding VAT)</td><td class="num">${money(c.priceEx)}</td></tr>
+      ${s.vatRegistered&&s.showVatSeparately?`<tr><td>VAT @ ${c.vatRate}%</td><td class="num">${money(c.vat)}</td></tr>`:""}
+      <tr><td><strong>Total${s.vatRegistered?" (including VAT)":""}</strong></td><td class="num"><strong>${money(c.priceInc)}</strong></td></tr>
+      ${pnum(est.depositPct)>0?`<tr><td>Deposit required (${pnum(est.depositPct)}%)</td><td class="num">${money(c.deposit)}</td></tr>`:""}
+    </tbody></table>
+    ${secHTML("Payment terms",qd.paymentTerms)}
+    ${secHTML("Additional work & unforeseen conditions",qd.additionalTerms)}
+    <p class="small muted">${esc(s.quoteFooter||"")}</p>`;
+}
+function quotePlainText(est){
+  const s=state.settings, qd=quoteData(est), c=qd.c;
+  const L=[];
+  L.push(s.companyName.toUpperCase());
+  L.push(`Estimate ${est.number} — ${ukDate(est.date)} (valid ${pnum(est.validityDays,30)} days)`);
+  L.push("");
+  L.push(`Customer: ${est.customer.name}`);
+  if (est.customer.address) L.push(est.customer.address);
+  if (est.jobLocation) L.push(`Job address: ${est.jobLocation}`);
+  if (est.title){ L.push(""); L.push(est.title); }
+  const sec=(t,b)=>{ if(b&&b.trim()){ L.push(""); L.push(t.toUpperCase()); L.push(b.trim()); } };
+  sec("Scope of work",qd.scope); sec("Included",qd.inclusions); sec("Exclusions",qd.exclusions);
+  sec("Customer responsibilities",qd.responsibilities); sec("Waste arrangements",qd.waste);
+  sec("Access requirements",qd.accessReq);
+  if (est.notesCustomer) sec("Notes",est.notesCustomer);
+  L.push("");
+  L.push(`Price (excluding VAT): ${money(c.priceEx)}`);
+  if (s.vatRegistered&&s.showVatSeparately) L.push(`VAT @ ${c.vatRate}%: ${money(c.vat)}`);
+  L.push(`TOTAL${s.vatRegistered?" (including VAT)":""}: ${money(c.priceInc)}`);
+  if (pnum(est.depositPct)>0) L.push(`Deposit required (${pnum(est.depositPct)}%): ${money(c.deposit)}`);
+  sec("Payment terms",qd.paymentTerms);
+  sec("Additional work & unforeseen conditions",qd.additionalTerms);
+  if (s.quoteFooter){ L.push(""); L.push(s.quoteFooter); }
+  return L.join("\n");
+}
+
+/* ============================================================
+   31. PRINT
+   ============================================================ */
+function printEstimate(){
+  const est=currentEst; if(!est){ toast("Open an estimate first"); return; }
+  const s=state.settings, qd=quoteData(est), c=qd.c;
+  const pSec=(t,b)=> b&&b.trim()? `<h2>${esc(t)}</h2><p style="white-space:pre-wrap">${esc(b)}</p>`:"";
+  $("#printArea").innerHTML=`
+   <div class="p-head">
+     <div><h1>${esc(s.companyName)}</h1><div class="p-meta">${esc(s.country)}${s.vatRegistered?" · VAT registered":""}</div></div>
+     <div class="p-meta" style="text-align:right"><strong>ESTIMATE ${esc(est.number)}</strong><br>
+       Date: ${ukDate(est.date)}<br>Valid for ${pnum(est.validityDays,30)} days
+       ${est.startDate?`<br>Est. start: ${ukDate(est.startDate)}`:""}</div>
+   </div>
+   <table style="border:0"><tbody><tr>
+     <td style="border:0;padding-left:0;vertical-align:top"><strong>Customer</strong><br>${esc(est.customer.name)}<br>${esc(est.customer.address||"").replace(/\n/g,"<br>")}
+       ${est.customer.phone?`<br>${esc(est.customer.phone)}`:""}${est.customer.email?`<br>${esc(est.customer.email)}`:""}</td>
+     <td style="border:0;vertical-align:top"><strong>Job address</strong><br>${esc(est.jobLocation||est.customer.address||"As customer address").replace(/\n/g,"<br>")}</td>
+   </tr></tbody></table>
+   ${est.title?`<h2>${esc(est.title)}</h2>`:""}
+   ${pSec("Scope of work",qd.scope)}
+   ${pSec("Included",qd.inclusions)}
+   ${pSec("Exclusions",qd.exclusions)}
+   ${pSec("Customer responsibilities",qd.responsibilities)}
+   ${pSec("Waste arrangements",qd.waste)}
+   ${pSec("Access requirements",qd.accessReq)}
+   ${est.notesCustomer?pSec("Notes",est.notesCustomer):""}
+   <table class="p-totals"><tbody>
+     <tr><td>Price (excluding VAT)</td><td class="num">${money(c.priceEx)}</td></tr>
+     ${s.vatRegistered&&s.showVatSeparately?`<tr><td>VAT @ ${c.vatRate}%</td><td class="num">${money(c.vat)}</td></tr>`:""}
+     <tr class="grand"><td>Total${s.vatRegistered?" (including VAT)":""}</td><td class="num">${money(c.priceInc)}</td></tr>
+     ${pnum(est.depositPct)>0?`<tr><td>Deposit required (${pnum(est.depositPct)}%)</td><td class="num">${money(c.deposit)}</td></tr>`:""}
+   </tbody></table>
+   <div class="p-terms">${pSec("Payment terms",qd.paymentTerms)}${pSec("Additional work & unforeseen conditions",qd.additionalTerms)}
+   <p>${esc(s.quoteFooter||"")}</p></div>`;
+  window.print();
+}
+
+/* ============================================================
+   32. EXPORT / IMPORT / RESET
+   ============================================================ */
+function download(filename, text, mime){
+  const blob=new Blob([text],{type:mime||"application/octet-stream"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},400);
+}
+function csvCell(v){ v=String(v??""); return /[",\n]/.test(v)? `"${v.replace(/"/g,'""')}"` : v; }
+function exportAll(){
+  download(`esh-backup-${todayISO()}.json`, JSON.stringify({app:"esh-estimator",version:1,exported:new Date().toISOString(),data:state},null,1), "application/json");
+  toast("Backup downloaded");
+}
+function exportMatsCsv(){
+  const head=["Name","Category","Supplier","Code","Dimensions","Unit","Pack","PriceExVAT","PriceIncVAT","Updated","Active","Notes"];
+  const vr=1+pnum(state.settings.vatRate)/100;
+  const rows=state.materials.map(m=>[m.name,m.cat,m.supplier,m.code,m.dims,m.unit,m.pack,pnum(m.priceEx).toFixed(2),(pnum(m.priceEx)*vr).toFixed(2),m.updated,m.active!==false?"yes":"archived",m.notes]);
+  download(`esh-materials-${todayISO()}.csv`, [head,...rows].map(r=>r.map(csvCell).join(",")).join("\n"), "text/csv");
+  toast("Materials CSV downloaded");
+}
+function exportEstsCsv(){
+  const head=["Number","Status","Date","Customer","Service","Title","Location","PriceExVAT","VAT","PriceIncVAT","InternalCost","GrossProfit","MarginPct"];
+  const rows=state.estimates.map(e=>{
+    const c=calcEstimate(e);
+    return [e.number,e.status,e.date,e.customer?.name,SERVICE_LABELS[e.service]||e.service,e.title,e.jobLocation,
+      c.priceEx.toFixed(2),c.vat.toFixed(2),c.priceInc.toFixed(2),c.internalCost.toFixed(2),c.grossProfit.toFixed(2),c.margin.toFixed(1)];
+  });
+  download(`esh-estimates-${todayISO()}.csv`, [head,...rows].map(r=>r.map(csvCell).join(",")).join("\n"), "text/csv");
+  toast("Estimates CSV downloaded");
+}
+function importBackup(file){
+  const rd=new FileReader();
+  rd.onload=()=>{
+    let obj=null;
+    try{ obj=JSON.parse(rd.result); }catch(e){ openModal("Import failed","<p>That file is not valid JSON. Nothing was changed.</p>",[{label:"OK"}]); return; }
+    const data = obj&&obj.app==="esh-estimator"? obj.data : (obj&&obj.settings? obj : null);
+    if (!data || typeof data!=="object" || !data.settings){
+      openModal("Import failed","<p>That file doesn't look like an Extra Set of Hands backup. Nothing was changed.</p>",[{label:"OK"}]); return;
+    }
+    confirmDlg("Import backup","Importing will REPLACE all current settings, materials, presets and estimates with the backup contents. Continue?",()=>{
+      state = {
+        settings:Object.assign(defaultSettings(), data.settings||{}),
+        labour:Object.assign(defaultLabour(), data.labour||{}),
+        materials:Array.isArray(data.materials)?data.materials:defaultMaterials(),
+        presets:Array.isArray(data.presets)?data.presets:defaultPresets(),
+        estimates:Array.isArray(data.estimates)?data.estimates:[],
+        seq:pnum(data.seq,0)
+      };
+      // sanity-check estimates
+      state.estimates=state.estimates.filter(e=>e&&e.id&&e.number);
+      saveState();
+      $("#appTitle").textContent=state.settings.companyName+" — Estimates";
+      renderDashboard(); showScreen("dashboard");
+      toast("✓ Backup imported");
+    },"Import and replace");
+  };
+  rd.onerror=()=>openModal("Import failed","<p>Could not read the file.</p>",[{label:"OK"}]);
+  rd.readAsText(file);
+}
+
+/* ============================================================
+   33. HELP
+   ============================================================ */
+function renderHelp(){
+  const s=state.settings;
+  $("#helpContent").innerHTML=`
+   <h2>Help & how the calculations work</h2>
+   <h3>The core formula</h3>
+   <p>Every estimate is built from <strong>your own costs</strong>, never a generic rate:</p>
+   <p style="background:var(--brand-soft);padding:.6rem .8rem;border-radius:8px">
+   Materials + wastage (${pnum(s.wastagePct)}%) + handling (${pnum(s.handlingPct)}%) + labour + travel + waste disposal + equipment + other costs + contingency (${pnum(s.contingencyPct)}%) = <strong>recommended selling price</strong></p>
+   <h3>Materials</h3>
+   <p>Each calculator works out real quantities — slat rows, feather-edge boards after overlap, panels and cut panels, deck board rows, joists, clips, postcrete — and prices them from the material database (editable under <em>Materials</em>). Wastage and handling percentages are added on top and can be changed in <em>Settings</em>.</p>
+   <h3>Labour</h3>
+   <p>Labour is estimated in minutes per task from the <em>Labour assumptions</em> screen (e.g. minutes per post, per panel, per m² of decking), multiplied by ground, slope and access multipliers. Total man-hours × your selling rate (${money(s.sellRate)}/h) gives the labour charge; man-hours × internal cost (${money(s.costRate)}/h) feeds the profit calculation.</p>
+   <h3>Low / normal / high</h3>
+   <p>Normal is the full calculated price and is always the main recommendation. Low applies ${num(s.lowAdjPct,-7.5)}% and high +${pnum(s.highAdjPct)}% (editable in Settings) for negotiation room or difficult unknowns.</p>
+   <h3>Price override</h3>
+   <p>Type a figure in the override box on any estimate and the VAT, customer total, profit, margin and £/m figures all recalculate. A warning appears if you go below internal cost or the minimum charge.</p>
+   <h3>Sense checks</h3>
+   <p>Where relevant the app shows the effective £ per metre or per m² of your calculated price, so you can compare against familiar market rates — but the price itself always comes from your costs.</p>
+   <h3>Saving & backups</h3>
+   <p>Everything is stored in this browser (localStorage) on this device. Use <em>Export / import</em> regularly to download a JSON backup — clearing browser data would otherwise erase your estimates.</p>
+   <h3>Printing / PDF</h3>
+   <p>Open an estimate and press <em>Print / PDF</em>. The browser print dialog appears — choose "Save as PDF" to create a PDF. The printout only ever shows customer-facing information (no costs, margins or internal notes).</p>
+   <h3>QuickBooks</h3>
+   <p><em>Copy quote text</em> puts a clean, customer-facing version of the quote on the clipboard, ready to paste into a QuickBooks estimate.</p>`;
+}
+
+/* ============================================================
+   34. INIT & EVENT WIRING
+   ============================================================ */
+function init(){
+  loadState();
+  $("#appTitle").textContent=state.settings.companyName+" — Estimates";
+  // nav
+  $("#navToggle").onclick=()=>$("#mainNav").classList.toggle("open");
+  $$("#mainNav button").forEach(b=>b.onclick=()=>{
+    if (b.dataset.screen==="estimate" && !currentEst){ showScreen("dashboard"); toast("Choose a service to start a new estimate"); return; }
+    showScreen(b.dataset.screen);
+  });
+  // dashboard tiles
+  $$("#dashTiles .tile[data-service]").forEach(t=>t.onclick=()=>newEstimate(t.dataset.service));
+  $("#dashViewSaved").onclick=()=>showScreen("saved");
+  // estimate toolbar
+  $("#btnSaveEst").onclick=saveCurrentEstimate;
+  $("#btnDupEst").onclick=()=>{ if(currentEst) duplicateEstimate(currentEst); };
+  $("#btnPrintEst").onclick=printEstimate;
+  $("#btnCopyQuote").onclick=()=>{
+    if(!currentEst) return;
+    const txt=quotePlainText(currentEst);
+    if (navigator.clipboard&&navigator.clipboard.writeText)
+      navigator.clipboard.writeText(txt).then(()=>toast("✓ Quote text copied — paste into QuickBooks"),()=>fallbackCopy(txt));
+    else fallbackCopy(txt);
+  };
+  $("#btnDeleteEst").onclick=()=>{
+    if(!currentEst) return;
+    const saved=state.estimates.some(x=>x.id===currentEst.id);
+    confirmDlg("Delete estimate",`Delete estimate ${currentEst.number}?${saved?" It will be removed from saved estimates.":""}`,()=>{
+      state.estimates=state.estimates.filter(x=>x.id!==currentEst.id);
+      saveState(); currentEst=null; showScreen("dashboard"); toast("Estimate deleted");
+    },"Delete");
+  };
+  // saved list filters
+  ["savedSearch","savedFilterService","savedFilterStatus","savedFilterFrom","savedFilterTo"].forEach(id=>{
+    const el=$("#"+id);
+    el.addEventListener(el.tagName==="SELECT"||el.type==="date"?"change":"input", renderSavedList);
+  });
+  // materials
+  $("#btnAddMat").onclick=()=>editMaterial(null);
+  $("#matSearch").oninput=renderMaterials;
+  $("#matFilterCat").onchange=renderMaterials;
+  $("#matShowArchived").onchange=renderMaterials;
+  $("#btnMatCsv").onclick=exportMatsCsv;
+  // labour
+  $("#btnSaveLabour").onclick=saveLabour;
+  $("#btnResetLabour").onclick=()=>confirmDlg("Reset labour assumptions","Reset ALL labour times and multipliers to the built-in defaults?",()=>{
+    state.labour=defaultLabour(); saveState(); renderLabourEditor(); toast("Labour assumptions reset");
+  },"Reset");
+  // presets
+  $("#btnAddPreset").onclick=()=>editPreset(null);
+  // settings
+  $("#btnSaveSettings").onclick=saveSettings;
+  // data screen
+  $("#btnExportAll").onclick=exportAll;
+  $("#btnExportMatsCsv").onclick=exportMatsCsv;
+  $("#btnExportEstsCsv").onclick=exportEstsCsv;
+  $("#btnImportAll").onclick=()=>$("#importFile").click();
+  $("#importFile").onchange=ev=>{ if(ev.target.files[0]) importBackup(ev.target.files[0]); ev.target.value=""; };
+  $("#btnResetMats").onclick=()=>confirmDlg("Reset material prices","Replace ALL materials with the built-in default list? Your custom materials and price changes will be lost.",()=>{
+    state.materials=defaultMaterials(); saveState(); renderMaterials(); toast("Materials reset");
+  },"Reset materials");
+  $("#btnResetLabour2").onclick=()=>confirmDlg("Reset labour assumptions","Reset ALL labour times and multipliers to defaults?",()=>{
+    state.labour=defaultLabour(); saveState(); toast("Labour assumptions reset");
+  },"Reset");
+  $("#btnRestoreDefaults").onclick=()=>confirmDlg("Restore default example data","Restore the default materials, labour assumptions and presets? Estimates and settings are kept.",()=>{
+    state.materials=defaultMaterials(); state.labour=defaultLabour(); state.presets=defaultPresets();
+    saveState(); toast("Default example data restored");
+  },"Restore");
+  $("#btnResetAll").onclick=()=>confirmDlg("Full app reset","⚠ This deletes EVERYTHING — settings, materials, presets and ALL estimates — and cannot be undone. Export a backup first. Really reset?",()=>{
+    state=freshState(); saveState(); currentEst=null;
+    $("#appTitle").textContent=state.settings.companyName+" — Estimates";
+    showScreen("dashboard"); toast("App reset to defaults");
+  },"Delete everything");
+  // modal background click
+  $("#modalBack").addEventListener("click",ev=>{ if(ev.target.id==="modalBack") closeModal(); });
+  renderDashboard();
+}
+function fallbackCopy(txt){
+  const ta=document.createElement("textarea");
+  ta.value=txt; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); toast("✓ Quote text copied"); }
+  catch(e){ openModal("Copy quote text",`<textarea style="min-height:300px">${esc(txt)}</textarea><p class="muted small">Select all and copy manually.</p>`,[{label:"Close"}]); }
+  ta.remove();
+}
+document.addEventListener("DOMContentLoaded", init);
+
+/* Expose key functions for testing */
+window.ESC = {calcEstimate, calcFenceSection, calcDeckSection, calcPressure, calcGarden, calcGutter,
+  calcFlatpack, calcCustom, blankEstimate, newFenceSection, newDeckSection, newFpItem, newEstimate,
+  defaultSettings, defaultLabour, defaultMaterials, roundPrice, money,
+  get state(){return state;}, saveState, loadState};
+</script>
+</body>
+</html>
