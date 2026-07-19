@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Extra Set of Hands Ltd — Estimate Calculator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%231f6f43'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial'%3E%C2%A3%3C/text%3E%3C/svg%3E">
 <style>
 /* ============================================================
    Extra Set of Hands Ltd — Estimate Calculator
@@ -263,6 +264,18 @@ details.plain{border:0;background:transparent}
       <h2>Recent estimates</h2>
       <div id="dashRecent" class="tblwrap"></div>
     </div>
+    <div class="card">
+      <h2>Backups &amp; sharing between devices</h2>
+      <div class="warnbox" style="margin-bottom:.8rem"><strong>This device stores its own data.</strong>
+        Settings, prices and estimates are saved in this browser on this phone or computer only — they do
+        <em>not</em> sync automatically between devices. To move or share data, export a backup file here and
+        import it on the other device (email it, WhatsApp it, or use a shared drive).</div>
+      <div class="toolbar" style="margin-bottom:0">
+        <button class="btn primary" id="dashExportBackup">⬇ Export Backup</button>
+        <button class="btn primary" id="dashImportBackup">⬆ Import Backup</button>
+        <button class="btn" id="dashImportEst">⬆ Import Estimate</button>
+      </div>
+    </div>
   </section>
 
   <!-- ================= ESTIMATE EDITOR ================= -->
@@ -272,6 +285,7 @@ details.plain{border:0;background:transparent}
       <button class="btn" id="btnDupEst">Duplicate</button>
       <button class="btn" id="btnPrintEst">🖨 Print / PDF</button>
       <button class="btn" id="btnCopyQuote">Copy quote text</button>
+      <button class="btn" id="btnExportEst">⬇ Export This Estimate</button>
       <span class="spacer"></span>
       <button class="btn danger" id="btnDeleteEst">Delete</button>
     </div>
@@ -297,6 +311,8 @@ details.plain{border:0;background:transparent}
         </select>
         <input id="savedFilterFrom" type="date" style="max-width:160px" title="From date">
         <input id="savedFilterTo" type="date" style="max-width:160px" title="To date">
+        <span class="spacer"></span>
+        <button class="btn" id="btnImportEstSaved">⬆ Import Estimate</button>
       </div>
       <div class="tblwrap" id="savedList"></div>
     </div>
@@ -356,22 +372,35 @@ details.plain{border:0;background:transparent}
 
   <!-- ================= DATA ================= -->
   <section class="screen" id="screen-data">
+    <div class="warnbox"><strong>Each device stores its own local data.</strong>
+      This app saves everything in the browser on the device you are using — nothing is sent to a server and
+      nothing syncs between your phone, your dad's phone or the office computer. Use the backup buttons below
+      to move data between devices: export on one device, send the file across, then import on the other.</div>
     <div class="card">
-      <h2>Export &amp; backup</h2>
+      <h2>Export Backup</h2>
       <div class="toolbar">
-        <button class="btn primary" id="btnExportAll">⬇ Export full backup (JSON)</button>
+        <button class="btn primary" id="btnExportAll">⬇ Export Backup (everything, JSON)</button>
         <button class="btn" id="btnExportMatsCsv">Export materials (CSV)</button>
-        <button class="btn" id="btnExportEstsCsv">Export estimates (CSV)</button>
+        <button class="btn" id="btnExportEstsCsv">Export estimates list (CSV)</button>
       </div>
-      <p class="muted">The full backup contains settings, materials, labour assumptions, presets and all estimates. Keep a copy somewhere safe — everything lives in this browser's storage.</p>
+      <p class="muted">The backup file contains settings, materials, labour assumptions, presets and all estimates. Keep a copy somewhere safe and export regularly — clearing this browser's data would erase everything.</p>
     </div>
     <div class="card">
-      <h2>Import / restore</h2>
+      <h2>Import Backup</h2>
       <div class="toolbar">
-        <button class="btn" id="btnImportAll">⬆ Import backup (JSON)</button>
+        <button class="btn primary" id="btnImportAll">⬆ Import Backup (JSON)</button>
         <input type="file" id="importFile" accept=".json,application/json" style="display:none">
       </div>
-      <p class="muted">Importing a backup replaces the current data after confirmation.</p>
+      <p class="muted">Importing a backup replaces ALL current data on this device after confirmation.</p>
+    </div>
+    <div class="card">
+      <h2>Share a single estimate</h2>
+      <div class="toolbar">
+        <button class="btn" id="btnExportCurEst">⬇ Export This Estimate</button>
+        <button class="btn" id="btnImportEstData">⬆ Import Estimate</button>
+        <input type="file" id="importEstFile" accept=".json,application/json" style="display:none">
+      </div>
+      <p class="muted">Exports the estimate currently open in the editor as a small JSON file. Importing an estimate ADDS it to this device's saved estimates without touching anything else — handy for passing one job between phones.</p>
     </div>
     <div class="card">
       <h2>Reset</h2>
@@ -3145,6 +3174,54 @@ function exportAll(){
   download(`esh-backup-${todayISO()}.json`, JSON.stringify({app:"esh-estimator",version:1,exported:new Date().toISOString(),data:state},null,1), "application/json");
   toast("Backup downloaded");
 }
+function exportCurrentEstimate(){
+  if (!currentEst){ toast("Open an estimate first — then export it."); return; }
+  const safe=String(currentEst.number||"estimate").replace(/[^A-Za-z0-9_-]+/g,"-");
+  download(`esh-estimate-${safe}.json`,
+    JSON.stringify({app:"esh-estimator-estimate",version:1,exported:new Date().toISOString(),
+      estimate:currentEst},null,1), "application/json");
+  toast("✓ Estimate "+currentEst.number+" exported");
+}
+function importEstimateFile(file){
+  const rd=new FileReader();
+  rd.onload=()=>{
+    let obj=null;
+    try{ obj=JSON.parse(rd.result); }catch(e){ openModal("Import failed","<p>That file is not valid JSON. Nothing was changed.</p>",[{label:"OK"}]); return; }
+    if (obj && obj.app==="esh-estimator" && obj.data){
+      openModal("That's a full backup","<p>This file is a FULL backup (settings, materials and all estimates), not a single estimate. Use <strong>Import Backup</strong> instead if you want to restore it.</p>",[{label:"OK"}]);
+      return;
+    }
+    const est = obj && obj.app==="esh-estimator-estimate"? obj.estimate
+              : (obj && obj.id && obj.number && obj.service? obj : null);
+    if (!est || typeof est!=="object" || !est.number || !est.service){
+      openModal("Import failed","<p>That file doesn't look like an exported estimate. Nothing was changed.</p>",[{label:"OK"}]);
+      return;
+    }
+    const e=JSON.parse(JSON.stringify(est));
+    e.id=uid();                       // never collide with an existing estimate
+    let note="";
+    if (state.estimates.some(x=>x.number===e.number)){
+      const old=e.number;
+      e.number=nextEstNumber();
+      note=` (number ${old} was already used here, so it was renumbered to ${e.number})`;
+    }
+    e.savedAt=new Date().toISOString();
+    try{
+      const calc=calcEstimate(e);
+      e.cached={priceEx:calc.priceEx, priceInc:calc.priceInc};
+    }catch(err){
+      openModal("Import failed","<p>That estimate could not be read by this version of the app. Nothing was changed.</p>",[{label:"OK"}]);
+      return;
+    }
+    state.estimates.push(e);
+    saveState();
+    renderSavedList(); renderDashboard();
+    toast("✓ Estimate "+e.number+" imported"+note);
+    openEstimate(e);
+  };
+  rd.onerror=()=>openModal("Import failed","<p>Could not read the file.</p>",[{label:"OK"}]);
+  rd.readAsText(file);
+}
 function exportMatsCsv(){
   const head=["Name","Category","Supplier","Code","Dimensions","Unit","Pack","PriceExVAT","PriceIncVAT","Updated","Active","Notes"];
   const vr=1+pnum(state.settings.vatRate)/100;
@@ -3213,8 +3290,10 @@ function renderHelp(){
    <p>Type a figure in the override box on any estimate and the VAT, customer total, profit, margin and £/m figures all recalculate. A warning appears if you go below internal cost or the minimum charge.</p>
    <h3>Sense checks</h3>
    <p>Where relevant the app shows the effective £ per metre or per m² of your calculated price, so you can compare against familiar market rates — but the price itself always comes from your costs.</p>
-   <h3>Saving & backups</h3>
-   <p>Everything is stored in this browser (localStorage) on this device. Use <em>Export / import</em> regularly to download a JSON backup — clearing browser data would otherwise erase your estimates.</p>
+   <h3>Saving, backups & using it on several devices</h3>
+   <p><strong>Each device stores its own local data.</strong> Whether you open the app from the website or a saved file, everything is stored in that browser (localStorage) on that device only — there is no shared database yet, so your phone, your dad's phone and the office computer each have completely separate settings, prices and estimates.</p>
+   <p>To move data between devices: press <em>Export Backup</em> on one device, send the file across (email, WhatsApp, shared drive), then press <em>Import Backup</em> on the other device. To pass a single job over instead, open the estimate and use <em>Export This Estimate</em>, then <em>Import Estimate</em> on the other device — that adds the one estimate without replacing anything.</p>
+   <p>Export a backup regularly — clearing browser data (or an "clear site data" cleanup) would otherwise erase your estimates on that device.</p>
    <h3>Printing / PDF</h3>
    <p>Open an estimate and press <em>Print / PDF</em>. The browser print dialog appears — choose "Save as PDF" to create a PDF. The printout only ever shows customer-facing information (no costs, margins or internal notes).</p>
    <h3>QuickBooks</h3>
@@ -3281,6 +3360,16 @@ function init(){
   $("#btnExportEstsCsv").onclick=exportEstsCsv;
   $("#btnImportAll").onclick=()=>$("#importFile").click();
   $("#importFile").onchange=ev=>{ if(ev.target.files[0]) importBackup(ev.target.files[0]); ev.target.value=""; };
+  // single-estimate share + dashboard backup buttons
+  $("#btnExportEst").onclick=exportCurrentEstimate;
+  $("#btnExportCurEst").onclick=exportCurrentEstimate;
+  const pickEstFile=()=>$("#importEstFile").click();
+  $("#btnImportEstData").onclick=pickEstFile;
+  $("#btnImportEstSaved").onclick=pickEstFile;
+  $("#dashImportEst").onclick=pickEstFile;
+  $("#importEstFile").onchange=ev=>{ if(ev.target.files[0]) importEstimateFile(ev.target.files[0]); ev.target.value=""; };
+  $("#dashExportBackup").onclick=exportAll;
+  $("#dashImportBackup").onclick=()=>$("#importFile").click();
   $("#btnResetMats").onclick=()=>confirmDlg("Reset material prices","Replace ALL materials with the built-in default list? Your custom materials and price changes will be lost.",()=>{
     state.materials=defaultMaterials(); saveState(); renderMaterials(); toast("Materials reset");
   },"Reset materials");
@@ -3313,7 +3402,8 @@ document.addEventListener("DOMContentLoaded", init);
 window.ESC = {calcEstimate, calcFenceSection, calcDeckSection, calcPressure, calcGarden, calcGutter,
   calcFlatpack, calcCustom, blankEstimate, newFenceSection, newDeckSection, newFpItem, newEstimate,
   defaultSettings, defaultLabour, defaultMaterials, roundPrice, money,
-  get state(){return state;}, saveState, loadState};
+  exportCurrentEstimate, importEstimateFile, nextEstNumber,
+  get state(){return state;}, get currentEst(){return currentEst;}, saveState, loadState};
 </script>
 </body>
 </html>
